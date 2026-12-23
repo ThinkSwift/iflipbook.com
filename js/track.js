@@ -32,5 +32,5 @@ document.addEventListener("click", (e) => {
   const a = e.target?.closest?.('a[href*="apps.apple.com"]');
   if (!a) return;
   const m = a.href.match(/id(\d+)/), ct = a.href.match(/ct=([\w-]+)/);
-  track("appstore_click", { app: m ? m[1] : "", ct: ct ? ct[1] : "" });
+  track("appstore_click", { app: m ? m[1] : "", ct: ct ? ct[1] : "", ...(a.dataset.at && { at: a.dataset.at }) });
 }, true);

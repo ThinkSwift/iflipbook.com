@@ -1,447 +1,74 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="home" style="--head:&quot;Averia Serif Libre&quot;;--hw:700;--talk:&quot;Nunito&quot;;--k1:1;--k2:0.9;--w2:5vw;--lh:1.06">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>iFlipbook: Animation &amp; GIF</title>
-  <meta name="description" content="Zeichnen Bild für Bild — Schon mal ein Männchen in die Ecke eines Notizblocks gezeichnet und die Seiten durchgeblättert, um es laufen zu sehen? Genau das…" />
-  <meta name="theme-color" content="#060816" />
-  <link rel="canonical" href="https://iflipbook.com/de/" />
-  <meta name="apple-itunes-app" content="app-id=6759637879" />
-  <link rel="alternate" hreflang="x-default" href="https://iflipbook.com/" />
-  <link rel="alternate" hreflang="en" href="https://iflipbook.com/" />
-  <link rel="alternate" hreflang="ar" href="https://iflipbook.com/ar/" />
-  <link rel="alternate" hreflang="de" href="https://iflipbook.com/de/" />
-  <link rel="alternate" hreflang="es" href="https://iflipbook.com/es/" />
-  <link rel="alternate" hreflang="es-MX" href="https://iflipbook.com/es-mx/" />
-  <link rel="alternate" hreflang="fr" href="https://iflipbook.com/fr/" />
-  <link rel="alternate" hreflang="hi" href="https://iflipbook.com/hi/" />
-  <link rel="alternate" hreflang="id" href="https://iflipbook.com/id/" />
-  <link rel="alternate" hreflang="it" href="https://iflipbook.com/it/" />
-  <link rel="alternate" hreflang="ja" href="https://iflipbook.com/ja/" />
-  <link rel="alternate" hreflang="ko" href="https://iflipbook.com/ko/" />
-  <link rel="alternate" hreflang="nl" href="https://iflipbook.com/nl/" />
-  <link rel="alternate" hreflang="pt-BR" href="https://iflipbook.com/pt-br/" />
-  <link rel="alternate" hreflang="ru" href="https://iflipbook.com/ru/" />
-  <link rel="alternate" hreflang="sv" href="https://iflipbook.com/sv/" />
-  <link rel="alternate" hreflang="th" href="https://iflipbook.com/th/" />
-  <link rel="alternate" hreflang="tr" href="https://iflipbook.com/tr/" />
-  <link rel="alternate" hreflang="vi" href="https://iflipbook.com/vi/" />
-  <link rel="alternate" hreflang="zh-Hans" href="https://iflipbook.com/zh-hans/" />
-  <link rel="alternate" hreflang="zh-Hant" href="https://iflipbook.com/zh-hant/" />
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=20261108" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261108" />
-  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=20261108" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261108" />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="iFlipbook" />
-  <meta property="og:locale" content="de" />
-  <meta property="og:title" content="iFlipbook: Animation &amp; GIF" />
-  <meta property="og:description" content="Zeichne ein Bild. Füge das nächste hinzu. Ändere es ein wenig. Drücke Play. Deine Zeichnung bewegt sich." />
-  <meta property="og:image" content="https://iflipbook.com/media/shot-library.jpg" />
-  <meta property="og:url" content="https://iflipbook.com/de/" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <style>
-    :root {
-      --bg: #060816;
-      --text: #eef2ff;
-      --muted: #a7b0c5;
-      --faint: #6f7994;
-      --line: rgba(255, 255, 255, 0.1);
-      --panel: rgba(255, 255, 255, 0.045);
-      --accent: #7c3aed;
-      --accent-2: #22d3ee;
-      --radius: 24px;
-      --container: 1120px;
-    }
-
-    * { box-sizing: border-box; }
-
-    html { scroll-behavior: smooth; }
-
-    body {
-      margin: 0;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--text);
-      background:
-        radial-gradient(circle at 12% 12%, rgba(124, 58, 237, 0.26), transparent 30%),
-        radial-gradient(circle at 88% 8%, rgba(34, 211, 238, 0.18), transparent 26%),
-        radial-gradient(circle at 70% 92%, rgba(245, 158, 11, 0.10), transparent 24%),
-        linear-gradient(180deg, #050816 0%, #080c1c 55%, #05070f 100%);
-      background-attachment: fixed;
-      line-height: 1.62;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-
-    img, video { display: block; max-width: 100%; }
-    a { color: inherit; text-decoration: none; }
-
-    .container { width: min(var(--container), calc(100% - 36px)); margin: 0 auto; }
-
-    /* ── Nav ─────────────────────────────────────────────── */
-    .nav {
-      position: sticky; top: 0; z-index: 20;
-      backdrop-filter: saturate(140%) blur(14px);
-      background: rgba(6, 8, 22, 0.72);
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-    }
-    .nav-row {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 16px; padding: 12px 0;
-    }
-    .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 700; letter-spacing: 0.01em; }
-    .brand img { width: 32px; height: 32px; border-radius: 9px; box-shadow: 0 8px 22px rgba(124,58,237,0.28); }
-    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.92rem; color: var(--muted); }
-    .nav-links a:hover { color: var(--text); }
-    .nav-cta {
-      padding: 8px 15px; border-radius: 11px; background: #fff; color: #000;
-      font-weight: 700; font-size: 0.88rem;
-    }
-    @media (max-width: 620px) { .nav-links a.hide-sm { display: none; } }
-
-    /* ── Hero ────────────────────────────────────────────── */
-    .hero { padding: 66px 0 40px; }
-    .hero-grid {
-      display: grid; grid-template-columns: 1.02fr 0.98fr;
-      gap: 48px; align-items: center;
-    }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 9px;
-      padding: 7px 14px; border-radius: 999px;
-      border: 1px solid var(--line); background: var(--panel);
-      color: #d9ddff; font-size: 0.86rem; margin-bottom: 20px;
-    }
-    .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-2); }
-    h1 {
-      margin: 0;
-      font-size: clamp(2.7rem, 6vw, 4.4rem);
-      line-height: 1.02; letter-spacing: -0.038em; font-weight: 800;
-    }
-    h1 .fade { color: var(--muted); }
-    .lead { margin: 22px 0 0; max-width: 560px; color: var(--muted); font-size: 1.06rem; }
-    .points { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-    .points span {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 8px 13px; border-radius: 999px;
-      border: 1px solid var(--line); background: var(--panel);
-      color: #d7dcef; font-size: 0.88rem;
-    }
-    .cta-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 30px; }
-    .cta {
-      display: inline-flex; align-items: center; gap: 11px;
-      background: #fff; color: #000; padding: 12px 20px 12px 17px;
-      border-radius: 14px; box-shadow: 0 12px 34px rgba(0,0,0,0.4);
-      transition: transform .14s ease, box-shadow .14s ease;
-    }
-    .cta:hover { transform: translateY(-2px); box-shadow: 0 18px 44px rgba(0,0,0,0.5); }
-    .cta svg { width: 25px; height: 25px; flex: none; }
-    .cta .txt { display: flex; flex-direction: column; line-height: 1.06; text-align: left; }
-    .cta .txt small { font-size: 10px; font-weight: 500; opacity: .78; }
-    .cta .txt strong { font-size: 16px; font-weight: 800; }
-    .cta-note { color: var(--faint); font-size: 0.86rem; }
-
-    /* Phone frame holding the app preview */
-    .phone {
-      position: relative; width: min(300px, 82%); margin: 0 auto;
-      border-radius: 44px; padding: 11px;
-      background: linear-gradient(170deg, rgba(255,255,255,0.20), rgba(255,255,255,0.05));
-      box-shadow: 0 34px 90px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.10);
-    }
-    .phone video {
-      width: 100%; border-radius: 34px; background: #fff; aspect-ratio: 886 / 1920;
-      object-fit: cover;
-    }
-    .glow {
-      position: absolute; inset: -18% -12% -12%; z-index: -1;
-      background: radial-gradient(60% 50% at 50% 40%, rgba(124,58,237,0.34), transparent 70%);
-      filter: blur(28px);
-    }
-
-    /* ── Sections ────────────────────────────────────────── */
-    section.block { padding: 62px 0; }
-    .section-head { max-width: 640px; margin-bottom: 34px; }
-    .section-head h2 {
-      margin: 0; font-size: clamp(1.7rem, 3.4vw, 2.5rem);
-      letter-spacing: -0.028em; line-height: 1.12; font-weight: 800;
-    }
-    .section-head p { margin: 12px 0 0; color: var(--muted); }
-
-    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-    .card {
-      padding: 22px; border-radius: 20px;
-      background: var(--panel); border: 1px solid var(--line);
-    }
-    .card h3 { margin: 0 0 8px; font-size: 1.06rem; letter-spacing: -0.01em; }
-    .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
-    .card .ico {
-      width: 38px; height: 38px; border-radius: 11px; margin-bottom: 14px;
-      display: grid; place-items: center;
-      background: linear-gradient(160deg, rgba(124,58,237,0.34), rgba(34,211,238,0.20));
-      border: 1px solid rgba(255,255,255,0.12);
-      font-size: 1.05rem;
-    }
-
-    /* Screenshot rail */
-    .rail {
-      display: grid; grid-auto-flow: column; grid-auto-columns: minmax(178px, 1fr);
-      gap: 16px; overflow-x: auto; padding: 4px 2px 14px;
-      scroll-snap-type: x mandatory; scrollbar-width: thin;
-    }
-    .rail figure {
-      margin: 0; scroll-snap-align: start;
-      border-radius: 20px; overflow: hidden;
-      background: rgba(255,255,255,0.04); border: 1px solid var(--line);
-      box-shadow: 0 16px 40px rgba(0,0,0,0.32);
-    }
-    .rail img { width: 100%; aspect-ratio: 1320 / 2868; object-fit: cover; }
-    .rail figcaption { padding: 11px 13px; font-size: 0.83rem; color: var(--muted); }
-
-    /* Desktop showcase */
-    .desk {
-      border-radius: 26px; overflow: hidden;
-      border: 1px solid var(--line);
-      background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
-      box-shadow: 0 30px 80px rgba(0,0,0,0.45);
-      padding: 14px;
-    }
-    .desk video, .desk img { width: 100%; border-radius: 16px; background: #fff; }
-    .split { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 34px; align-items: center; }
-
-    /* Pricing */
-    .price {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
-    }
-    .price .tier {
-      padding: 24px; border-radius: 22px;
-      background: var(--panel); border: 1px solid var(--line);
-    }
-    .price .tier.hi { border-color: rgba(124,58,237,0.55); background: linear-gradient(180deg, rgba(124,58,237,0.14), rgba(255,255,255,0.03)); }
-    .price h3 { margin: 0 0 4px; font-size: 1.12rem; }
-    .price .tag { color: var(--faint); font-size: 0.88rem; margin-bottom: 14px; }
-    .price ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.94rem; }
-    .price li { margin-bottom: 6px; }
-
-    /* Footer */
-    .footer { padding: 26px 0 40px; color: var(--muted); font-size: 0.9rem; }
-    .footer-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      border-top: 1px solid rgba(255,255,255,0.08); padding-top: 20px; flex-wrap: wrap;
-    }
-    .footer-links { display: flex; gap: 18px; font-size: 0.86rem; }
-    .footer-links a { opacity: .68; }
-    .footer-links a:hover { opacity: 1; }
-
-    @media (max-width: 940px) {
-      .hero-grid, .split { grid-template-columns: 1fr; }
-      .cards { grid-template-columns: 1fr 1fr; }
-      .hero { padding: 44px 0 24px; }
-      .phone { width: min(280px, 74%); }
-    }
-    @media (max-width: 640px) {
-      .cards, .price { grid-template-columns: 1fr; }
-      section.block { padding: 46px 0; }
-      .footer-row { flex-direction: column; align-items: flex-start; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .cta { transition: none; }
-    }
-    .langs { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 18px; font-size: 0.82rem; }
-    .langs a { color: var(--faint); }
-    .langs a.on { color: var(--text); font-weight: 700; }
-  
-    /* iflipbook.com pages: tabs, App Store link, two site buttons (founder 2026-11-03, RDM-sites-relayout) */
-    nav.tabs-bar{display:flex;align-items:flex-end;gap:10px;padding:22px 0 0;border-bottom:1px solid rgba(255,255,255,.22)}
-    nav.tabs-bar img.brand{width:32px;height:32px;border-radius:8px;align-self:center;margin:0 4px 8px 0;display:block}
-    .tabs{display:flex;gap:6px}
-    .tab{min-width:118px;padding:10px 16px 9px;margin-bottom:-1px;text-align:center;text-decoration:none;color:var(--muted);
-      font:600 14px/1.2 "Space Grotesk","Inter",system-ui,sans-serif;background:rgba(255,255,255,.03);
-      border:1px solid rgba(255,255,255,.16);border-bottom:none;border-radius:10px 10px 0 0}
-    .tab:hover{color:var(--text);border-color:rgba(238,242,255,.75)}
-    .tab[aria-current]{color:var(--text);border-color:var(--text);border-top-width:3px;padding-top:8px}
-    nav.tabs-bar .lang-toggle{margin:0 0 8px auto}
-    .store-row{display:flex;justify-content:center;margin:36px 0 0}
-    .appstore{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:8px 18px 8px 10px;border-radius:14px;
-      background:#000;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.28);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    .appstore:hover{border-color:#fff}
-    .appstore img{border-radius:7px;display:block}
-    .appstore span{display:flex;flex-direction:column;line-height:1.05}
-    .appstore small{font-size:10.5px;opacity:.85}
-    .appstore b{font-size:19px;font-weight:600;letter-spacing:-.01em}
-    @media (max-width:540px){
-      .tab{min-width:0;flex:1;padding:10px 6px 9px} .tabs{flex:1}
-      nav.tabs-bar{flex-wrap:wrap} nav.tabs-bar img.brand{order:-2;margin:0 auto 10px 0} nav.tabs-bar .lang-toggle{order:-1;margin:0 0 10px 0} .tabs{flex:1 1 100%}
-    }
-    .am{margin-top:18px}  /* room above the shared app menu (RDM-web-app-menu-all-sites) */
-</style>
-  <style>
-    .langs { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 18px; font-size: 0.82rem; }
-    .langs a { color: var(--faint); }
-    .langs a.on { color: var(--text); font-weight: 700; }
-    .footer-row { align-items: flex-start; }
-    .hook { font-size: clamp(1.05rem, 2.1vw, 1.32rem); font-weight: 600; color: var(--text); margin: 0 0 14px; max-width: 34em; }
-    .lead { max-width: 40em; }
-    :lang(ko) h1, :lang(ko) .hook, :lang(zh-Hans) h1, :lang(zh-Hant) h1 { word-break: keep-all; overflow-wrap: break-word; }
-  </style>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
-  {"@type":"WebSite","@id":"https://iflipbook.com/#site","name":"iFlipbook","url":"https://iflipbook.com/","publisher":{"@id":"https://swiftian.com/#org"}},
-  {"@type":"SoftwareApplication","name":"iFlipbook","url":"https://apps.apple.com/app/id6759637879","sameAs":["https://iflipbook.com/"],"image":"https://iflipbook.com/apple-touch-icon.png","operatingSystem":"iOS, iPadOS, macOS","applicationCategory":"DesignApplication","description":"Draw a flipbook frame by frame and watch it move.","author":{"@id":"https://swiftian.com/#org"}}
-  ]}</script>
-<link rel="stylesheet" href="https://swiftian.com/assets/bar.css?v=3">
-<script src="https://swiftian.com/assets/bar.js?v=2" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iFlipbook · Minifilme: Daumenkino-Animationen von ein paar Sekunden</title>
+<meta name="description" content="Daumenkinos von ein paar Sekunden, Seite für Seite gezeichnet. Schreib deine Worte hinein, verschick das Ganze als GIF und mach dann in iFlipbook dein eigenes.">
+<link rel="canonical" href="https://iflipbook.com/de/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="iFlipbook">
+<meta property="og:url" content="https://iflipbook.com/de/">
+<meta property="og:title" content="iFlipbook · Minifilme: Daumenkino-Animationen von ein paar Sekunden">
+<meta property="og:description" content="Daumenkinos von ein paar Sekunden, Seite für Seite gezeichnet. Schreib deine Worte hinein, verschick das Ganze als GIF und mach dann in iFlipbook dein eigenes.">
+<meta property="og:image" content="https://iflipbook.com/movies/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="p:domain_verify" content="e4f471b21502cc7a141765b9565e6476">
+<link rel="alternate" hreflang="en" href="https://iflipbook.com/">
+<link rel="alternate" hreflang="de" href="https://iflipbook.com/de/">
+<link rel="alternate" hreflang="fr" href="https://iflipbook.com/fr/">
+<link rel="alternate" hreflang="es" href="https://iflipbook.com/es/">
+<link rel="alternate" hreflang="es-MX" href="https://iflipbook.com/es-mx/">
+<link rel="alternate" hreflang="it" href="https://iflipbook.com/it/">
+<link rel="alternate" hreflang="pt-BR" href="https://iflipbook.com/pt-br/">
+<link rel="alternate" hreflang="nl" href="https://iflipbook.com/nl/">
+<link rel="alternate" hreflang="sv" href="https://iflipbook.com/sv/">
+<link rel="alternate" hreflang="id" href="https://iflipbook.com/id/">
+<link rel="alternate" hreflang="tr" href="https://iflipbook.com/tr/">
+<link rel="alternate" hreflang="vi" href="https://iflipbook.com/vi/">
+<link rel="alternate" hreflang="ru" href="https://iflipbook.com/ru/">
+<link rel="alternate" hreflang="th" href="https://iflipbook.com/th/">
+<link rel="alternate" hreflang="hi" href="https://iflipbook.com/hi/">
+<link rel="alternate" hreflang="ar" href="https://iflipbook.com/ar/">
+<link rel="alternate" hreflang="ja" href="https://iflipbook.com/ja/">
+<link rel="alternate" hreflang="ko" href="https://iflipbook.com/ko/">
+<link rel="alternate" hreflang="zh-Hans" href="https://iflipbook.com/zh-hans/">
+<link rel="alternate" hreflang="zh-Hant" href="https://iflipbook.com/zh-hant/">
+<link rel="alternate" hreflang="x-default" href="https://iflipbook.com/">
+<meta name="theme-color" content="#c7e8ff">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=20261108">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261108">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=20261108">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261108">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="fonts" href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&amp;family=Nunito:wght@800&amp;family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/movies/site.css?v=1">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://iflipbook.com/#site","name":"iFlipbook","alternateName":["iflipbook.com","iFlipbook: GIF Animation Maker"],"url":"https://iflipbook.com/","publisher":{"@id":"https://swiftian.com/#org"}},{"@type":"SoftwareApplication","@id":"https://iflipbook.com/#app","name":"iFlipbook","alternateName":"iFlipbook: GIF Animation Maker","url":"https://apps.apple.com/app/id6759637879","sameAs":["https://iflipbook.com/","https://www.pinterest.com/iflipbook/"],"image":"https://iflipbook.com/apple-touch-icon.png","operatingSystem":"iOS, iPadOS, macOS, watchOS","applicationCategory":"DesignApplication","description":"Draw a flipbook frame by frame and watch it move.","author":{"@id":"https://swiftian.com/#org"}},{"@type":"Organization","@id":"https://swiftian.com/#org","name":"Swiftian Inc.","url":"https://swiftian.com/","logo":"https://swiftian.com/apple-touch-icon.png"}]}</script>
 </head>
 <body>
-<!-- app-menu --><div class="sb" role="navigation" aria-label="Swiftian"><div class="sb-in"><a class="sb-home" href="https://swiftian.com/" data-app="SW" aria-label="Swiftian" title="Swiftian"><img class="px" src="https://swiftian.com/assets/bar/sw-32.png" srcset="https://swiftian.com/assets/bar/sw-32.png 1x, https://swiftian.com/assets/bar/sw-64.png 2x, https://swiftian.com/assets/bar/sw-96.png 3x" width="32" height="32" alt=""></a><span class="sb-sp"></span><div class="sb-apps"><div class="sb-c"><span class="sb-l" aria-hidden="true">Education</span><a class="sb-i" href="https://swiftian.com/ea/" data-app="EA" aria-label="English Accents" title="English Accents"><img class="px" src="https://swiftian.com/assets/tabs/ea-32.png" srcset="https://swiftian.com/assets/tabs/ea-32.png 1x, https://swiftian.com/assets/tabs/ea-64.png 2x, https://swiftian.com/assets/tabs/ea-96.png 3x" width="32" height="32" alt=""></a><a class="sb-i" href="https://swiftian.com/cp/" data-app="CP" aria-label="Chinese Pronunciation" title="Chinese Pronunciation"><img class="px" src="https://swiftian.com/assets/tabs/cp-32.png" srcset="https://swiftian.com/assets/tabs/cp-32.png 1x, https://swiftian.com/assets/tabs/cp-64.png 2x, https://swiftian.com/assets/tabs/cp-96.png 3x" width="32" height="32" alt=""></a><a class="sb-i" href="https://seoulmal.com/" data-app="SM" aria-label="SeoulMal" title="SeoulMal"><img class="px" src="https://swiftian.com/assets/menu/sm-32.png" srcset="https://swiftian.com/assets/menu/sm-32.png 1x, https://swiftian.com/assets/menu/sm-64.png 2x, https://swiftian.com/assets/menu/sm-96.png 3x" width="32" height="32" alt=""></a><a class="sb-i" href="https://swiftian.com/mu/" data-app="Mu" aria-label="Multiplication &amp; Times Tables" title="Multiplication &amp; Times Tables"><img src="https://swiftian.com/assets/tabs/cf-32.png" srcset="https://swiftian.com/assets/tabs/cf-32.png 1x, https://swiftian.com/assets/tabs/cf-64.png 2x, https://swiftian.com/assets/tabs/cf-96.png 3x" width="32" height="32" alt=""></a></div><i class="sb-d" aria-hidden="true"></i><div class="sb-c"><span class="sb-l" aria-hidden="true">Art</span><a class="sb-i" href="/de/" aria-current="page" data-app="iF" aria-label="iFlipbook" title="iFlipbook"><img src="https://swiftian.com/assets/menu/if-32.png" srcset="https://swiftian.com/assets/menu/if-32.png 1x, https://swiftian.com/assets/menu/if-64.png 2x" width="32" height="32" alt=""></a><a class="sb-i" href="https://coordigo.com/" data-app="Co" aria-label="CoordiGo" title="CoordiGo"><img class="px" src="https://swiftian.com/assets/tabs/site-coordigo-32.png" srcset="https://swiftian.com/assets/tabs/site-coordigo-32.png 1x, https://swiftian.com/assets/tabs/site-coordigo-64.png 2x, https://swiftian.com/assets/tabs/site-coordigo-96.png 3x" width="32" height="32" alt=""></a></div><i class="sb-d" aria-hidden="true"></i><div class="sb-c"><span class="sb-l" aria-hidden="true">Games</span><a class="sb-i" href="https://pythoneer.io/" data-app="Py" aria-label="Pythoneer" title="Pythoneer"><img class="px" src="https://swiftian.com/assets/tabs/site-pythoneer-32.png" srcset="https://swiftian.com/assets/tabs/site-pythoneer-32.png 1x, https://swiftian.com/assets/tabs/site-pythoneer-64.png 2x, https://swiftian.com/assets/tabs/site-pythoneer-96.png 3x" width="32" height="32" alt=""></a><a class="sb-i" href="https://spriteer.com/" data-app="Sp" aria-label="Spriteer" title="Spriteer"><img class="px" src="https://swiftian.com/assets/menu/sp-32.png" srcset="https://swiftian.com/assets/menu/sp-32.png 1x, https://swiftian.com/assets/menu/sp-64.png 2x" width="32" height="32" alt=""></a></div><i class="sb-d" aria-hidden="true"></i><div class="sb-c"><span class="sb-l" aria-hidden="true">Productivity</span><a class="sb-i" href="https://kawafriends.com/" data-app="KF" aria-label="Kawa Friends" title="Kawa Friends"><img src="https://swiftian.com/assets/bar/kf-32.png" srcset="https://swiftian.com/assets/bar/kf-32.png 1x, https://swiftian.com/assets/bar/kf-64.png 2x" width="32" height="32" alt=""></a></div></div></div></div><!-- /app-menu -->
-  <div class="container"><nav class="tabs-bar" aria-label="iFlipbook"><img src="/media/icon.png" alt="" class="brand" width="32" height="32"><div class="tabs"><a class="tab" href="/de/" aria-current="page">iFlipbook</a><a class="tab" href="/postcards/">Postcards</a></div></nav></div>
-
-  <main class="hero">
-    <div class="container hero-grid">
-      <section>
-        <div class="eyebrow"><span class="dot"></span> iPhone · iPad · Mac</div>
-        <h1>Zeichnen Bild für Bild</h1>
-        <p class="hook">Zeichne ein Bild. Füge das nächste hinzu. Ändere es ein wenig. Drücke Play. Deine Zeichnung bewegt sich.</p>
-        <p class="lead">Schon mal ein Männchen in die Ecke eines Notizblocks gezeichnet und die Seiten durchgeblättert, um es laufen zu sehen? Genau das ist iFlipbook — das Daumenkino, erwachsen geworden.</p>
-        <div class="cta-row">
-          <a class="cta" href="https://apps.apple.com/app/id6759637879?ct=web-iflipbook" target="_blank" rel="noopener">
-            <svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7-59.5.9-118.7 43.5-118.7 132.2 0 26.2 4.8 53.3 14.4 81.2 12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zM262.1 104.5c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
-            <span class="txt"><small>Laden im</small><strong>App Store</strong></span>
-          </a>
-          <span class="cta-note">iPhone · iPad · Mac</span>
-        </div>
-      </section>
-      <section aria-label="iFlipbook">
-        <div class="phone">
-          <span class="glow" aria-hidden="true"></span>
-          <video autoplay muted loop playsinline poster="/media/shot-library.jpg">
-            <source src="/media/preview-phone.mp4" type="video/mp4" />
-          </video>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <section class="block">
-    <div class="container">
-      <div class="cards">
-        <div class="card">
-          <div class="ico" aria-hidden="true">✎</div>
-          <h3>ZEICHNEN WIE AUF PAPIER</h3>
-          <p>Eine klare quadratische Leinwand, ein Stift, der sich richtig anfühlt, ein Farbeimer und Ebenen, wenn du sie brauchst. Die Zwiebelhaut zeigt Nachbarbilder als Geister — so landet die nächste Zeichnung genau dort, wo sie hingehört.</p>
-        </div>
-        <div class="card">
-          <div class="ico" aria-hidden="true">⇄</div>
-          <h3>TWEENS ÜBERNEHMEN DEN LANGWEILIGEN TEIL</h3>
-          <p>Bild kopieren, Form leicht verschieben — iFlipbook füllt die Zwischenbilder mit weicher Bewegung. Mische handgezeichnete Schnitte mit Tweens: knackig, wo du Punch willst, seidig, wo es fließen soll. Diese Mischung macht ein Daumenkino lebendig.</p>
-        </div>
-        <div class="card">
-          <div class="ico" aria-hidden="true">▶</div>
-          <h3>MIT EINEM BEISPIEL STARTEN</h3>
-          <p>Otto the Doodle und seine Freunde wohnen ab dem ersten Start in deiner Bibliothek. Öffne Ottos Tanz, sieh dir Bild für Bild an, wie er gebaut ist, und zeichne darüber — oder mach deine eigene Version daraus.</p>
-        </div>
-        <div class="card">
-          <div class="ico" aria-hidden="true">✨</div>
-          <h3>EINE AI, DIE FORMEN ZEICHNET, KEINE FLACHEN BILDER</h3>
-          <p>Beschreibe etwas — „ein Drache über Bergen&quot; — und es kommt als bearbeitbare Vektorformen an, nicht als flaches Bild. Teile verschieben, umfärben, animieren.</p>
-        </div>
-        <div class="card">
-          <div class="ico" aria-hidden="true">↗</div>
-          <h3>ÜBERALL TEILEN</h3>
-          <p>Exportiere GIF oder MP4 kostenlos, quadratisch oder vertikal für Reels und Shorts. Die einmalige Freischaltung öffnet PNG, APNG, SVG und GIF in voller Auflösung und entfernt das Abzeichen — nie ein Abo.</p>
-        </div>
-        <div class="card">
-          <div class="ico" aria-hidden="true">◎</div>
-          <h3>EINE GALERIE ZUM REMIXEN</h3>
-          <p>Veröffentliche ein Daumenkino: Alle können es ansehen und remixen — mit Nennung für dich. Jedes veröffentlichte Werk ist ein echtes, bearbeitbares Dokument, kein gesperrtes Video.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="block">
-    <div class="container">
-      <div class="rail">
-        <figure><img src="/media/shot-library.jpg" alt="iFlipbook" loading="lazy" /></figure>
-        <figure><img src="/media/shot-editor.jpg" alt="iFlipbook" loading="lazy" /></figure>
-        <figure><img src="/media/shot-otto.jpg" alt="Otto" loading="lazy" /></figure>
-        <figure><img src="/media/shot-latte.jpg" alt="iFlipbook" loading="lazy" /></figure>
-        <figure><img src="/media/shot-birthday.jpg" alt="iFlipbook" loading="lazy" /></figure>
-      </div>
-    </div>
-  </section>
-
-  <section class="block">
-    <div class="container">
-      <div class="section-head">
-        <h2>Zeichnen ist gratis. Abspielen ist gratis. Teilen ist gratis. Blätter los.</h2>
-        <p>Für alle, die am Rand kritzeln, zum ersten Mal animieren oder eine Idee ausprobieren, bevor die großen Programme aufgehen.</p>
-      </div>
-      <div class="cta-row" style="justify-content:center">
-        <a class="cta" href="https://apps.apple.com/app/id6759637879?ct=web-iflipbook" target="_blank" rel="noopener">
-            <svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7-59.5.9-118.7 43.5-118.7 132.2 0 26.2 4.8 53.3 14.4 81.2 12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zM262.1 104.5c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
-            <span class="txt"><small>Laden im</small><strong>App Store</strong></span>
-          </a>
-      </div>
-    </div>
-  </section>
-
-  <div class="container sf-langs"><nav class="langs" aria-label="Language">
-        <a href="/">English</a>
-        <a href="/ar/">العربية</a>
-        <a href="/de/" class="on">Deutsch</a>
-        <a href="/es/">Español</a>
-        <a href="/es-mx/">Español (México)</a>
-        <a href="/fr/">Français</a>
-        <a href="/hi/">हिन्दी</a>
-        <a href="/id/">Bahasa Indonesia</a>
-        <a href="/it/">Italiano</a>
-        <a href="/ja/">日本語</a>
-        <a href="/ko/">한국어</a>
-        <a href="/nl/">Nederlands</a>
-        <a href="/pt-br/">Português (Brasil)</a>
-        <a href="/ru/">Русский</a>
-        <a href="/sv/">Svenska</a>
-        <a href="/th/">ไทย</a>
-        <a href="/tr/">Türkçe</a>
-        <a href="/vi/">Tiếng Việt</a>
-        <a href="/zh-hans/">简体中文</a>
-        <a href="/zh-hant/">繁體中文</a>
-        </nav></div>
-  <!-- site-footer --><footer class="sf"><span class="sf-c">&copy; 2026 iFlipbook &middot; <a href="https://swiftian.com/">Swiftian Inc.</a></span><span class="sf-x"><span class="sf-dot" aria-hidden="true">&middot;</span><a href="/support/" data-sf="support">Support</a></span><span class="sf-x"><span class="sf-dot" aria-hidden="true">&middot;</span><a href="/privacy/" data-sf="privacy">Datenschutz</a></span><span class="sf-x"><span class="sf-dot" aria-hidden="true">&middot;</span><a class="mail email" data-u="hello" data-d="swiftian.com" href="#" aria-label="Email us" title="Email us"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></span></footer><!-- /site-footer -->
-<!-- Cloudflare Web Analytics — 프록시 없이 도는 비콘. 쿠키도, 개인 식별도 없다. --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "19910af39e1b43edb0af1b9e65939b36"}'></script>
-<!-- 앱스토어 클릭 계측 — ct= 는 설치를 가르지만 클릭은 못 센다. 둘을 같이 봐야 이탈이 보인다.
-     식별자는 세션마다 새로 만드는 난수다. 쿠키도, IP 저장도, 개인 식별도 없다. -->
-<script>
-(function () {
-  var SITE = "iflipbook.com";
-  function sid() {
-    try {
-      var k = "sw_sid", v = sessionStorage.getItem(k);
-      if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); sessionStorage.setItem(k, v); }
-      return v;
-    } catch (_) { return "anon"; }
-  }
-  document.addEventListener("click", function (e) {
-    var a = e.target && e.target.closest && e.target.closest('a[href*="apps.apple.com"]');
-    if (!a) return;
-    var m = a.href.match(/id(\d+)/);
-    try {
-      fetch("https://claude-proxy-web.ilbulyori.workers.dev/events", {
-        method: "POST",
-        keepalive: true,
-        headers: { "content-type": "application/json", "x-device-id": sid() },
-        body: JSON.stringify({
-          meta: { app: SITE, build: "web", os: "web", locale: (navigator.language || "").slice(0, 8) },
-          events: [{
-            name: "appstore_click",
-            ts: Date.now() / 1000,
-            props: { site: SITE, app: m ? m[1] : "", path: location.pathname.slice(0, 64) }
-          }]
-        })
-      }).catch(function () {});
-    } catch (_) {}
-  }, true);
-})();
-</script>
+<!-- made by tools/site.py -->
+<a class="store" href="https://apps.apple.com/app/apple-store/id6759637879?pt=127703987&amp;ct=web-if-home&amp;mt=8" data-at="top" aria-label="iFlipbook im App Store">iFlipbook</a>
+<button class="snd" id="snd" type="button" aria-pressed="false" aria-label="Ton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.4v5.4h3.7l5 4.2V5.1l-5 4.3z"/><path class="wv" d="M15.6 9.2c1.2 1.6 1.2 4 0 5.7M18.4 6.6c2.7 3 2.6 7.8 0 10.8"/><path class="no" d="M16 9.6l5 5M21 9.6l-5 5"/></svg></button>
+<main>
+<section class="reel" data-film="summer" style="--bg:#c7e8ff"><canvas role="img" aria-label="Ein Schneemann trifft die Sonne, schmilzt und kommt als Sonnenblume mit seinem Schal zurück."></canvas>
+<div class="say"><h1>Minifilme</h1><p>Das Leben ist kurz. Unsere Filme auch.</p></div><div class="cap"><a href="/movies/summer-love/">Sommerliebe</a><i></i></div></section>
+<section class="reel left" data-film="hug" style="--bg:#ffec9e"><canvas role="img" aria-label="Ein Igel verliebt sich in einen Luftballon und umarmt ihn. Peng."></canvas>
+<div class="say"><h2>Manche Umarmungen gibt es nur einmal.</h2></div><div class="cap"><a href="/movies/first-hug/">Die erste Umarmung</a><i></i></div></section>
+<section class="reel dark" data-film="returns" style="--bg:#6b73a8"><canvas role="img" aria-label="Aliens entführen eine Kuh. Sie hört nicht auf zu muhen. Also bringen sie sie zurück."></canvas>
+<div class="say"><h2>Auch Aliens überlegen es sich mal anders.</h2></div><div class="cap"><a href="/movies/return-policy/">Rückgaberecht</a><i></i></div></section>
+<section class="reel left" data-film="step" style="--bg:#ffd9e6"><canvas role="img" aria-label="Eine Rakete startet ohne ihren Astronauten. Er kommt mit einem Kaffee zurück, den er im Helm nicht trinken kann."></canvas>
+<div class="say"><h2>Er wollte nur noch schnell seinen Kaffee holen.</h2></div><div class="cap"><a href="/movies/one-small-step-behind/">Ein kleiner Schritt zu spät</a><i></i></div></section>
+<section class="reel" data-note="snail" style="--bg:#ffec9e"><canvas role="img" aria-label="Eine Schnecke überbringt deine Worte."></canvas>
+<div class="say"><h2>Sag es mit einem Film.</h2><p>Such dir einen aus. Ändere den Text. Schick ihn los.</p><div class="pick" id="pick"></div>
+<form class="words" id="words"><input id="line" maxlength="60" autocomplete="off" value="Sorry, bin spät dran!" aria-label="Deine Worte" enterkeyhint="done"><button class="go" id="go">Senden</button></form></div><div class="cap"><a href="/movies/snail-mail/">Schneckenpost</a><i></i></div></section>
+<section class="reel end" data-film="yours" style="--bg:#fffefa"><canvas role="img" aria-label="Ein Bleistift zeichnet ein Herz. Dem Herzen wachsen Flügel, und es fliegt davon."></canvas>
+<div class="say"><h2>Der nächste ist deiner.</h2><p>Er wartet im App Store.</p><a class="store" href="https://apps.apple.com/app/apple-store/id6759637879?pt=127703987&amp;ct=web-if-home&amp;mt=8" data-at="end" aria-label="iFlipbook im App Store">iFlipbook</a></div><div class="cap"><i></i></div></section>
+</main>
+<footer><span><bdi dir="ltr">© 2026 Swiftian Inc.</bdi></span><a href="/support/">Support</a><a href="/privacy/">Datenschutz</a></footer>
+<dialog id="dlg" tabindex="-1" autofocus><img id="gif" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Dein Film ist fertig."><div><p>Dein Film ist fertig.</p><div class="row"><button id="share" type="button" hidden>Teilen</button><a id="save" download="iflipbook.gif" href="#">Sichern</a><button class="x" id="close" type="button">Schließen</button></div></div></dialog>
+<script>window.W={"title":"Minifilme: Daumenkino-Animationen von ein paar Sekunden","h1":"Minifilme","sub":"Das Leben ist kurz. Unsere Filme auch.","hug":"Manche Umarmungen gibt es nur einmal.","returns":"Auch Aliens überlegen es sich mal anders.","step":"Er wollte nur noch schnell seinen Kaffee holen.","say":"Sag es mit einem Film.","sayP":"Such dir einen aus. Ändere den Text. Schick ihn los.","yours":"Der nächste ist deiner.","yoursP":"Er wartet im App Store.","nSummer":"Sommerliebe","nHug":"Die erste Umarmung","nReturns":"Rückgaberecht","nStep":"Ein kleiner Schritt zu spät","nSnail":"Schneckenpost","nOwl":"Nachteule","nGhost":"Geghostet","nCake":"Noch eine Kerze","wSnail":"Sorry, bin spät dran!","wOwl":"Ab ins Bett.","wGhost":"Na, vermisst?","wCake":"Alles Gute zum Geburtstag!","moo":"Muh.","MOO":"MUH!","aSummer":"Ein Schneemann trifft die Sonne, schmilzt und kommt als Sonnenblume mit seinem Schal zurück.","aHug":"Ein Igel verliebt sich in einen Luftballon und umarmt ihn. Peng.","aReturns":"Aliens entführen eine Kuh. Sie hört nicht auf zu muhen. Also bringen sie sie zurück.","aStep":"Eine Rakete startet ohne ihren Astronauten. Er kommt mit einem Kaffee zurück, den er im Helm nicht trinken kann.","aSnail":"Eine Schnecke überbringt deine Worte.","aOwl":"Eine müde Eule sagt deine Worte und nickt ein.","aGhost":"Ein Gespenst taucht auf, sagt deine Worte und verschwindet.","aCake":"Eine Geburtstagstorte hüpft im Konfetti und sagt deine Worte.","aYours":"Ein Bleistift zeichnet ein Herz. Dem Herzen wachsen Flügel, und es fliegt davon.","sound":"Ton","words":"Deine Worte","send":"Senden","share":"Teilen","save":"Sichern","close":"Schließen","ready":"Dein Film ist fertig.","store":"iFlipbook im App Store","support":"Support","privacy":"Datenschutz","balloon":{"family":"\"Nunito\"","weight":800}}</script>
+<script src="/movies/puppets.js?v=1"></script><script src="/movies/engine.js?v=1"></script><script src="/movies/films.js?v=1"></script><script src="/movies/gif.js?v=1"></script><script src="/movies/page.js?v=1"></script>
+<script type="module" src="/js/track.js"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "19910af39e1b43edb0af1b9e65939b36"}'></script>
 </body>
 </html>

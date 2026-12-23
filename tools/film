@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Micro movies: bring the app's drawings in, look at their poses, look at a film's pages. Python only, no install.
+  tools/film list [word]                 the app's drawings: id, name (* = already in puppets.js)
+  tools/film add <id> [<id> ...]         copy drawings from the app into puppets.js, keeping what is there
+  tools/film looks <id>                  picture: every part with its number, then all 17 poses
+  tools/film pages <film> [step] [from]  picture: the film's pages side by side (step 4 from page 0), square as on a phone
+  tools/film wide <film> [step] [from]   the same with the paper going on to both sides, as on a desktop
+  tools/film export [film ...]           what the films' own pages show, in movies/<name>/: a story as MP4 with its sounds (needs ffmpeg:
+                                         FFMPEG=, or pip install imageio-ffmpeg in ~/Dev/ifweb-ff), a short film as GIF, their pictures; and movies/og.jpg
+Pictures are PNG files; the path is printed. They are drawn by Chrome without a window, in a profile of its own."""
+import base64, glob, gzip, json, os, re, shutil, subprocess, sys, tempfile
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DUMP = 'tools/helper_library/looks-dump.json.gz'
+
+
+def app():
+    """The iFlipbook repository; until iF 3.3 is merged the pose dump is only in a worktree, then the newest one is read."""
+    for where in ('', '.claude/worktrees/*/'):
+        found = [p for r in ('Projects', 'Dev') for p in glob.glob(os.path.expanduser(f'~/{r}/iFlipbook/{where}{DUMP}'))]
+        if found: return max(found, key=os.path.getmtime)[:-len(DUMP)]
+    sys.exit(f'No {DUMP} in ~/Projects/iFlipbook, ~/Dev/iFlipbook or their worktrees')
+
+
+def library(root): return {i['id']: i for i in json.load(open(root + 'iFlipbook/Helper/Library/HelperLibrary.json'))['items']}
+def have(): return json.loads(open(HERE + '/movies/puppets.js').read()[len('window.PUPPETS='):-1])
+
+
+def add(ids):
+    """Poses come from the app's own pose code (the dump), so a drawing turns on the web exactly as it does in the app.
+    looks: 0 = rest, then near and far for E NE N NW W SW S SE."""
+    root = app(); lib = library(root); dump = json.load(gzip.open(root + DUMP))['looks']; out = have()
+    src = open(root + 'iFlipbook/FlipbookFormat/FlipbookSchema.swift').read(); b = src[src.index('static let chillfriends24'):]; b = b[:b.index('])')]
+    colour = {m[1]: '#%02x%02x%02x' % tuple(round(float(x) * 255) for x in m.groups()[1:]) for m in re.finditer(r'id: "([^"]+)".*?r: ([\d.]+), g: ([\d.]+), b: ([\d.]+)', b)}
+    for k in ids:
+        if k not in lib: sys.exit(f'No drawing "{k}" in the app; try: tools/film list {k[:4]}')
+        if lib[k]['status'] != 'approved': print(f'  {k}: the founder has not approved this drawing (status {lib[k]["status"]})')
+        parts, looks = lib[k]['parts'], []
+        for look in dump[k]:
+            row = []
+            for p in look:
+                q = parts[p['part']]; e = {'n': p['part'], 'k': p['kind'][0], 'c': colour[p['color']], 'p': [round(x) for x in p['points']]}
+                if p['kind'] == 'line': e['w'] = p['width']
+                if p['kind'] == 'ellipse': e['r'] = p['r']
+                if p['closed']: e['z'] = 1
+                if 'data-smooth' in q['svg'] or p['kind'] == 'fill': e['s'] = 1
+                if q.get('opacity') is not None: e['o'] = q['opacity']
+                row.append(e)
+            looks.append(row)
+        out[k] = {'names': [p['name'] for p in parts], 'looks': looks}
+    js = 'window.PUPPETS=' + json.dumps(out, separators=(',', ':')) + ';'; open(HERE + '/movies/puppets.js', 'w').write(js)
+    cut = re.search(r'const CUT = \{(.*?)\};', open(HERE + '/movies/engine.js').read())[1]
+    print(f'puppets.js: {len(out)} drawings, {len(js) // 1024} KB (poses from {root})')
+    for k in ids:
+        if not re.search(rf"(^|[ ,'])'?{re.escape(k)}'?:", cut): print(f'  {k}: not in CUT (engine.js) yet, so nothing in it is filled white. Run: tools/film looks {k}')
+
+
+def shot(page, query, w, h):
+    sys.path.insert(0, HERE + '/tools'); from chrome import Chrome
+    png = os.path.join(tempfile.gettempdir(), 'film-' + re.sub(r'\W+', '-', query) + '.png')
+    with Chrome() as c:
+        t = c.tab(w, h); t.go(f'/tools/{page}?{query}', .6)
+        if t.errors: sys.exit('FAIL: ' + '; '.join(t.errors))
+        t.shot(png)
+    print(png)
+
+
+def ffmpeg():
+    found = [os.environ.get('FFMPEG', '')] + glob.glob(os.path.expanduser('~/Dev/ifweb-ff/lib/python*/site-packages/imageio_ffmpeg/binaries/ffmpeg-*'))
+    return next((f for f in found if f and os.path.exists(f)), None) or shutil.which('ffmpeg') or sys.exit('No ffmpeg: python3 -m venv ~/Dev/ifweb-ff && ~/Dev/ifweb-ff/bin/pip install imageio-ffmpeg')
+
+
+# In the page: one page of a film as a data URL, and all its sounds mixed into one WAV by the same formulas the site plays.
+DRAW = """window.frame=(name,p,side,type,q)=>{const F=FILMS[name]||NOTES[name],c=document.createElement('canvas');c.width=c.height=side;const x=c.getContext('2d');x.fillStyle=F.paper;x.fillRect(0,0,side,side);x.scale(side/512,side/512);
+F.draw(new Page(x,p,{L:0,T:0,R:512,B:512}),p,F.words);return c.toDataURL(type,q).split(',')[1]};
+window.b64=async b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)});
+window.sounds=async name=>{const F=FILMS[name],R=44100,o=new OfflineAudioContext(1,Math.ceil(F.len/FPS*R),R);Sound.ctx=o;Sound.made={};for(const[at,s,v=1,r=1]of F.cues){const n=o.createBufferSource(),g=o.createGain();n.buffer=Sound.make(s);n.playbackRate.value=r;g.gain.value=.5*v;n.connect(g).connect(o.destination);n.start(at/FPS)}
+const d=(await o.startRendering()).getChannelData(0),w=new DataView(new ArrayBuffer(44+d.length*2)),t=(i,s)=>[...s].forEach((c,j)=>w.setUint8(i+j,c.charCodeAt()));t(0,'RIFF');w.setUint32(4,36+d.length*2,true);t(8,'WAVEfmt ');w.setUint32(16,16,true);w.setUint16(20,1,true);w.setUint16(22,1,true);
+w.setUint32(24,R,true);w.setUint32(28,R*2,true);w.setUint16(32,2,true);w.setUint16(34,16,true);t(36,'data');w.setUint32(40,d.length*2,true);d.forEach((v,i)=>w.setInt16(44+i*2,Math.max(-1,Math.min(1,v))*32767,true));return b64(new Blob([w.buffer]))};
+window.og=()=>{const c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d'),F=FILMS.summer,k=630/512*.94,L=-(1200*.70-256*k)/k;x.fillStyle=F.paper;x.fillRect(0,0,1200,630);x.scale(k,k);x.translate(-L,512*(1/.94-1));F.draw(new Page(x,F.still,{L,T:-40,R:L+1200/k,B:512}),F.still);
+x.setTransform(1,0,0,1,0,0);x.fillStyle=INK;x.textBaseline='alphabetic';x.font='700 104px "Averia Serif Libre"';x.fillText('Micro',72,250);x.fillText('movies',72,348);x.font='600 34px Inter';x.fillText('iFlipbook',76,412);return c.toDataURL('image/jpeg',.9).split(',')[1]};1"""
+
+
+def export(names):
+    sys.path.insert(0, HERE + '/tools'); from chrome import Chrome
+    slugs = {m[1]: m[2] for m in re.finditer(r"\('(\w+)', '([\w-]+)', 'n[A-Z]", open(HERE + '/tools/site.py').read())}; ff = ffmpeg(); names = names or list(slugs)
+    def save(path, b): os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'wb').write(base64.b64decode(b)); return os.path.getsize(path) // 1024
+    with Chrome() as c:
+        t = c.tab(600, 600); t.go('/movies/night-owl/'); t.js('reels.forEach(r=>r.tick=()=>{});' + DRAW); t.js("Promise.all([document.fonts.load('700 90px \"Averia Serif Libre\"'),lettersReady('Moo. 321')]).then(()=>1)")
+        if len(names) == len(slugs): save(HERE + '/movies/og.jpg', t.js('og()'))
+        for k in names:
+            base = f'{HERE}/movies/{slugs[k]}/{slugs[k]}'; n, look, story = t.js(f"(F=>[F.len,F.still,'{k}' in FILMS])(FILMS['{k}']||NOTES['{k}'])")
+            save(base + '.jpg', t.js(f"frame('{k}',{look},1080,'image/jpeg',.88)")); save(os.path.dirname(base) + '/small.webp', t.js(f"frame('{k}',{look},256,'image/webp',.85)"))
+            if story:
+                with tempfile.TemporaryDirectory() as d:
+                    for p in range(n): save(f'{d}/{p:03}.png', t.js(f"frame('{k}',{p},1080,'image/png')"))
+                    save(d + '/s.wav', t.js(f"sounds('{k}')"))
+                    subprocess.run([ff, '-v', 'error', '-y', '-framerate', '8', '-i', d + '/%03d.png', '-i', d + '/s.wav', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-r', '24', '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-threads', '3',
+                                    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', base + '.mp4'], check=True)
+                print(f'{k}: {n} pages, {os.path.getsize(base + ".mp4") // 1024} KB mp4', flush=True)
+            else: print(f"{k}: {n} pages, {save(base + '.gif', t.js(f'filmToGif(NOTES.{k},NOTES.{k}.words,480).then(b64)'))} KB gif", flush=True)
+
+
+a = sys.argv[1:]
+if a[:1] == ['list']:
+    mine, word = have(), (a[1] if len(a) > 1 else '').lower()
+    rows = [('*' if k in mine else ' ') + k for k, i in library(app()).items() if word in ' '.join([k, i['name'], i['category'], *i['synonyms'], *i['tags']]).lower()]
+    print(len(rows), 'drawings'); print('\n'.join('  '.join(r.ljust(22) for r in rows[i:i + 5]) for i in range(0, len(rows), 5)))
+elif a[:1] == ['add'] and a[1:]: add(a[1:])
+elif a[:1] == ['export']: export(a[1:])
+elif a[:1] == ['looks'] and len(a) == 2: shot('looks.html', f'id={a[1]}', 1260, 860)
+elif a[:1] in (['pages'], ['wide']) and len(a) > 1:
+    step, start, big = int(a[2]) if len(a) > 2 else 4, int(a[3]) if len(a) > 3 else 0, a[0] == 'wide'
+    shot('pages.html', f'f={a[1]}&step={step}&from={start}&wide={int(big)}', 1260, 840)
+else: sys.exit(__doc__)

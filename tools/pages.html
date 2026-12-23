@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>pages of a film</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800&display=swap" rel="stylesheet"><body style="margin:0;background:#888"><canvas id="c" width="1260" height="840"></canvas>
+<script src="../movies/puppets.js"></script><script src="../movies/engine.js"></script><script src="../movies/films.js"></script><script>
+const q = new URLSearchParams(location.search), F = FILMS[q.get('f')] || NOTES[q.get('f')], step = +q.get('step') || 4, wide = +q.get('wide') || 0;
+const cols = wide ? 3 : 6, S = 210, W = 1260 / cols, k = S / 512, side = (W / k - 512) / 2, x = document.getElementById('c').getContext('2d');
+if (!F) x.fillText('no such film: ' + q.get('f') + '. Films: ' + [...Object.keys(FILMS), ...Object.keys(NOTES)].join(', '), 20, 30);
+else document.fonts.load('800 30px Nunito').finally(() => { for (let p = +q.get('from') || 0, i = 0; p < F.len && i < cols * 4; p += step, i++) {
+  x.save(); x.translate(i % cols * W, Math.floor(i / cols) * S); x.beginPath(); x.rect(1, 1, W - 2, S - 2); x.clip(); x.fillStyle = F.paper; x.fillRect(0, 0, W, S);
+  x.save(); x.scale(k, k); x.translate(side, 0); F.draw(new Page(x, p, { L: -side, T: 0, R: 512 + side, B: 512 }), p, F.words); x.restore();
+  x.fillStyle = '#000'; x.font = '11px sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillText(p, 6, 14); x.restore(); } });
+</script>

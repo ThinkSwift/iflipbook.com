@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>poses of a drawing</title><body style="margin:0;background:#ddd"><canvas id="c" width="1260" height="860"></canvas>
+<script src="../movies/puppets.js"></script><script src="../movies/engine.js"></script><script>
+const id = new URLSearchParams(location.search).get('id'), P = PUPPETS[id], x = document.getElementById('c').getContext('2d'), DIR = Object.keys(DIRS), page = (l, look, X, Y, s, no) => {
+  x.save(); x.translate(X, Y); x.beginPath(); x.rect(1, 1, 512 * s - 2, 512 * s - 2); x.clip(); x.fillStyle = '#c7e8ff'; x.fillRect(0, 0, 512, 512); x.scale(s, s); CUT[id] ||= []; const b = BOX[id];
+  new Page(x, 0, { L: 0, T: 0, R: 512, B: 512 }).puppet(id, look, { x: (b[0] + b[2]) / 2, y: b[3] }); x.restore(); x.fillStyle = '#000'; x.font = '12px sans-serif'; x.fillText(l, X + 6, Y + 15); };
+if (!P) x.fillText(`"${id}" is not in puppets.js. Run: tools/film add ${id}`, 20, 30);
+else { page('rest', 'rest', 0, 0, .82);
+  x.font = 'bold 13px sans-serif'; const seen = {}; for (const p of P.looks[0]) { const m = pairs(p.p), c = p.k === 'l' ? m[Math.floor(m.length / 3)] : [0, 1].map(a => m.reduce((v, q) => v + q[a], 0) / m.length); if (seen[p.n]) continue; seen[p.n] = 1;
+    x.fillStyle = p.k === 'l' ? '#c00' : '#06c'; x.fillText(p.n, c[0] * .82 + 3, c[1] * .82 - 3); }
+  x.font = '13px sans-serif'; P.names.forEach((n, i) => { const L = P.looks[0].filter(p => p.n === i), shut = L.some(p => p.k === 'l' && p.z); x.fillStyle = L.some(p => p.k === 'l') ? '#c00' : '#06c'; x.fillText(`${i}  ${n}${L.length ? '' : '  (not in rest)'}${shut ? '  (closed line)' : ''}${CUT[id].includes(i) ? '  CUT' : ''}`, 440 + Math.floor(i / 22) * 270, 24 + i % 22 * 18.5); });
+  for (let i = 0; i < 16; i++) page(`${DIR[i >> 1]} ${i % 2 ? '1 far' : '.5 near'}`, [DIR[i >> 1], i % 2 ? 1 : .5], i % 8 * 157, 432 + Math.floor(i / 8) * 212, .306); }
+</script>
