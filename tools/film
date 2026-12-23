@@ -7,6 +7,8 @@
   tools/film wide <film> [step] [from]   the same with the paper going on to both sides, as on a desktop
   tools/film export [film ...]           what the films' own pages show, in movies/<name>/: a story as MP4 with its sounds (needs ffmpeg:
                                          FFMPEG=, or pip install imageio-ffmpeg in ~/Dev/ifweb-ff), a short film as GIF, their pictures; and movies/og.jpg
+  tools/film tall <folder> [film ...]    vertical videos (1080 x 1920) for Shorts, Reels and TikTok with sounds, and a cover picture of each, into a folder
+                                         outside this one: everything here is on the web
 Pictures are PNG files; the path is printed. They are drawn by Chrome without a window, in a profile of its own."""
 import base64, glob, gzip, json, os, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -74,8 +76,9 @@ DRAW = """window.frame=(name,p,side,type,q)=>{const F=FILMS[name]||NOTES[name],c
 F.draw(new Page(x,p,{L:0,T:0,R:512,B:512}),p,F.words);return c.toDataURL(type,q).split(',')[1]};
 window.b64=async b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)});
 window.sounds=async name=>{const F=FILMS[name],R=44100,o=new OfflineAudioContext(1,Math.ceil(F.len/FPS*R),R);Sound.ctx=o;Sound.made={};for(const[at,s,v=1,r=1]of F.cues){const n=o.createBufferSource(),g=o.createGain();n.buffer=Sound.make(s);n.playbackRate.value=r;g.gain.value=.5*v;n.connect(g).connect(o.destination);n.start(at/FPS)}
-const d=(await o.startRendering()).getChannelData(0),w=new DataView(new ArrayBuffer(44+d.length*2)),t=(i,s)=>[...s].forEach((c,j)=>w.setUint8(i+j,c.charCodeAt()));t(0,'RIFF');w.setUint32(4,36+d.length*2,true);t(8,'WAVEfmt ');w.setUint32(16,16,true);w.setUint16(20,1,true);w.setUint16(22,1,true);
-w.setUint32(24,R,true);w.setUint32(28,R*2,true);w.setUint16(32,2,true);w.setUint16(34,16,true);t(36,'data');w.setUint32(40,d.length*2,true);d.forEach((v,i)=>w.setInt16(44+i*2,Math.max(-1,Math.min(1,v))*32767,true));return b64(new Blob([w.buffer]))};
+return b64(wav((await o.startRendering()).getChannelData(0),R))};
+const wav=(d,R)=>{const w=new DataView(new ArrayBuffer(44+d.length*2)),t=(i,s)=>[...s].forEach((c,j)=>w.setUint8(i+j,c.charCodeAt()));t(0,'RIFF');w.setUint32(4,36+d.length*2,true);t(8,'WAVEfmt ');w.setUint32(16,16,true);w.setUint16(20,1,true);w.setUint16(22,1,true);
+w.setUint32(24,R,true);w.setUint32(28,R*2,true);w.setUint16(32,2,true);w.setUint16(34,16,true);t(36,'data');w.setUint32(40,d.length*2,true);d.forEach((v,i)=>w.setInt16(44+i*2,Math.max(-1,Math.min(1,v))*32767,true));return new Blob([w.buffer])};
 window.og=()=>{const c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d'),F=FILMS.summer,k=630/512*.94,L=-(1200*.70-256*k)/k;x.fillStyle=F.paper;x.fillRect(0,0,1200,630);x.scale(k,k);x.translate(-L,512*(1/.94-1));F.draw(new Page(x,F.still,{L,T:-40,R:L+1200/k,B:512}),F.still);
 x.setTransform(1,0,0,1,0,0);x.fillStyle=INK;x.textBaseline='alphabetic';x.font='700 104px "Averia Serif Libre"';x.fillText('Micro',72,250);x.fillText('movies',72,348);x.font='600 34px Inter';x.fillText('iFlipbook',76,412);return c.toDataURL('image/jpeg',.9).split(',')[1]};1"""
 
@@ -100,8 +103,62 @@ def export(names):
             else: print(f"{k}: {n} pages, {save(base + '.gif', t.js(f'filmToGif(NOTES.{k},NOTES.{k}.words,480).then(b64)'))} KB gif", flush=True)
 
 
+# In the page: one page of a film on a tall sheet, in the order of the home on a phone: name, words, film. The apps lay their own buttons and
+# words over the top 288, the lowest 420 and, from 864 down, the right 162 of the 1920 x 1080: nothing that must be read stands there.
+TALL = """{const W=1080,H=1920,X=84,TOP=288,HEAD=414,GROUND=1440,K=W/560,SIDE=24,c=Object.assign(document.createElement('canvas'),{width:W,height:H}),x=c.getContext('2d');
+const wide=(t,z)=>{x.font=`700 ${z}px "Averia Serif Libre"`;x.letterSpacing=-z/100+'px';return x.measureText(t).width};window.fit=(lines,z)=>Math.max(...lines.map(l=>wide(l,z)));
+window.tall=(name,p,foot,lines,z,type='image/png',q)=>{const F=FILMS[name]||NOTES[name],T=GROUND-foot*K,at=v=>v/K-SIDE,pen=F.paper==='#6b73a8'?WHITE:INK,words=[at(X),(TOP-T)/K,at(X+fit(lines,z)),(HEAD+lines.length*z*1.06-T)/K];
+x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.letterSpacing='0px';x.fillStyle=F.paper;x.fillRect(0,0,W,H);x.setTransform(K,0,0,K,SIDE*K,T);
+const S=new Page(x,p,{L:-SIDE,R:512+SIDE,T:-T/K,B:(H-T)/K,words}),say=S.bubble;S.bubble=(t,bx,by,o)=>say.call(S,t,Math.min(bx,at(918)-59*(o.k||1)),by,o);F.draw(S,p,F.words);
+x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.direction='ltr';x.textBaseline='alphabetic';x.lineJoin='round';x.strokeStyle=F.paper;x.lineWidth=16;
+const put=(t,a,b)=>{x.strokeText(t,a,b);x.fillStyle=pen;x.fillText(t,a,b)};x.textAlign='left';lines.forEach((l,i)=>{wide(l,z);put(l,X,HEAD+z*(.8+i*1.06))});
+x.font='600 46px Inter';x.letterSpacing='-.92px';const w=x.measureText('iFlipbook').width;x.fillStyle=INK;x.beginPath();x.roundRect(X-4,TOP,w+84,92,46);x.fill();x.fillStyle=WHITE;x.fillText('iFlipbook',X+38,TOP+61);
+x.font='400 34px Inter';x.letterSpacing='0px';x.textAlign='right';put(`${p+1} / ${F.len}`,W-X,TOP+58);return c.toDataURL(type,q).split(',')[1]};
+// The sounds of the film, then the pages rushing back to the first.
+window.mix=async(name,back,rounds,more)=>{const F=FILMS[name]||NOTES[name],R=44100,end=F.len/FPS,one=end+back/24,o=new OfflineAudioContext(1,Math.round(one*rounds*R),R);Sound.ctx=o;Sound.made={};
+const put=(b,at,v,r=1)=>{const n=o.createBufferSource(),g=o.createGain();n.buffer=b;n.playbackRate.value=r;g.gain.value=v;n.connect(g).connect(o.destination);n.start(at)};
+const b=o.createBuffer(1,Math.round(back/24*R),R),d=b.getChannelData(0);let hi=0,lo=0,big=0;for(let i=0;i<d.length;i++){const t=i/R,j=Math.floor(t*24),q=t-j/24;hi+=.51*(Math.random()*2-1-hi);lo+=.082*(hi-lo);d[i]=(hi-lo)*Math.min(1,q/.001)*Math.exp(-q*75)*(.5+.5*Math.sin(Math.PI*j/back));big=Math.max(big,Math.abs(d[i]))}for(let i=0;i<d.length;i++)d[i]*=.8/big;
+for(let i=0;i<rounds;i++){for(const[at,s,v=1,r=1]of[...F.cues,...more])put(Sound.make(s),i*one+at/FPS,.5*v,r);put(b,i*one+end,.21)}
+const m=(await o.startRendering()).getChannelData(0);let top=0;for(const v of m)top=Math.max(top,Math.abs(v));return b64(wav(m.map(v=>v/top*.84),R))}}"""
+FOOT = {'summer': 424, 'hug': 420, 'returns': 414, 'step': 418, 'snail': 432, 'owl': 424, 'ghost': 454, 'cake': 454}   # where the film's own page has its ground
+HEAD = {'summer': 'sub', 'hug': 'hug', 'returns': 'returns', 'step': 'step'}   # the line it has on the home; a short film has its name
+MORE = {'snail': [[5, 'squeak', .2, .6], [9, 'squeak', .18, .57], [13, 'squeak', .16, .54], [21, 'ding', .35, 1.2]], 'owl': [[11, 'tick', .4], [22, 'slideDown', .2, .5], [35, 'slideUp', .2, 1.6]],
+        'ghost': [[13, 'slideUp', .16, .5], [22, 'slideDown', .16, .5], [31, 'slideDown', .35, 1.2]], 'cake': [[16, 'sparkle', .4, 1.12], [24, 'sparkle', .35, 1.26]]}   # the short films would be silent for seconds
+BACK = 14   # frames in which the pages rush back to the first, as on the site: the video goes round without a seam
+
+
+def halves(s):
+    """A line in two of about the same length; a sentence ends its line, two or three words stay together."""
+    if '. ' in s: a, b = s.split('. ', 1); return [a + '.', b]
+    w = s.split(' '); return [s] if len(w) < 4 else min(([' '.join(w[:i]), ' '.join(w[i:])] for i in range(1, len(w))), key=lambda q: max(map(len, q)))
+
+
+def tall(folder, names):
+    sys.path.insert(0, HERE + '/tools'); from chrome import Chrome
+    if (os.path.realpath(folder) + '/').startswith(os.path.realpath(HERE) + '/'): sys.exit('Not into this folder: everything in it is on the web')
+    slugs = {m[1]: (m[2], m[3]) for m in re.finditer(r"\('(\w+)', '([\w-]+)', '(n[A-Z]\w*)", open(HERE + '/tools/site.py').read())}; en = json.load(open(HERE + '/tools/words.json'))['en']; ff = ffmpeg(); os.makedirs(folder, exist_ok=True)
+    def save(path, b): open(path, 'wb').write(base64.b64decode(b))
+    with Chrome() as c:
+        t = c.tab(600, 600); t.go('/movies/night-owl/'); t.js('reels.forEach(r=>r.tick=()=>{});' + DRAW + ';' + TALL); t.js("Promise.all([document.fonts.load('700 90px \"Averia Serif Libre\"'),document.fonts.load('600 46px Inter'),document.fonts.load('400 34px Inter'),lettersReady('Moo. 321')]).then(()=>1)")
+        lines = {k: halves(en[HEAD.get(k, v[1])]) for k, v in slugs.items()}; size = lambda k: min([100 if len(lines[k]) == 2 else 114] + [int(91200 / t.js(f'fit({json.dumps(l)},100)')) for l in lines.values() if len(l) == len(lines[k])])
+        for k in names or list(slugs):
+            base = os.path.join(folder, slugs[k][0]); n, look = t.js(f"(F=>[F.len,F.still])(FILMS['{k}']||NOTES['{k}'])"); z = size(k); page = lambda p, more='': t.js(f"tall('{k}',{p},{FOOT[k]},{json.dumps(lines[k])},{z}{more})")
+            rounds = 1 if n / 8 + BACK / 24 >= 5 else 2; save(base + '.jpg', page(look, ",'image/jpeg',.92"))   # under five seconds is too short for some places
+            with tempfile.TemporaryDirectory() as d:
+                for p in range(n): save(f'{d}/p{p:03}.png', page(p))
+                order = ([p for p in range(n) for _ in range(3)] + [round((n - 1) * (1 - (j + 1) / (BACK + 1))) for j in range(BACK)]) * rounds
+                for i, p in enumerate(order): os.link(f'{d}/p{p:03}.png', f'{d}/{i:04}.png')
+                save(d + '/s.wav', t.js(f"mix('{k}',{BACK},{rounds},{json.dumps(MORE.get(k, []))})")); both = 'pan=stereo|c0=c0|c1=c0'   # every film as loud as the others: -16 LUFS
+                loud = float(re.findall(r'I: +(-?[0-9.]+) LUFS', subprocess.run([ff, '-hide_banner', '-nostats', '-i', d + '/s.wav', '-af', both + ',ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr)[-1])
+                subprocess.run([ff, '-v', 'error', '-y', '-framerate', '24', '-i', d + '/%04d.png', '-i', d + '/s.wav', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-g', '48', '-threads', '4',
+                                '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-af', f'{both},volume={-16 - loud:.1f}dB,alimiter=limit=0.84:level=0', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', base + '.mp4'], check=True)
+            print(f'{base}.mp4: {len(order) / 24:.1f} s, {os.path.getsize(base + ".mp4") // 1024} KB, {" / ".join(lines[k])}', flush=True)
+        if t.errors: sys.exit('FAIL: ' + '; '.join(t.errors))
+
+
 a = sys.argv[1:]
-if a[:1] == ['list']:
+if a[:1] == ['tall'] and len(a) > 1: tall(a[1], a[2:])
+elif a[:1] == ['list']:
     mine, word = have(), (a[1] if len(a) > 1 else '').lower()
     rows = [('*' if k in mine else ' ') + k for k, i in library(app()).items() if word in ' '.join([k, i['name'], i['category'], *i['synonyms'], *i['tags']]).lower()]
     print(len(rows), 'drawings'); print('\n'.join('  '.join(r.ljust(22) for r in rows[i:i + 5]) for i in range(0, len(rows), 5)))
