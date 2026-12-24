@@ -7,7 +7,8 @@ and clear of the App Store button, also the longest words a visitor can write; a
 page and it, the round buttons and the sound button can be tapped; / on a browser of that language says the same as the language's own address.
 videos, each language: each of the 24 sentences stands inside the sheet of the vertical video (movies/video.js), clear of the drawing.
 film pages, each language, phone and desktop: name, story and title in that language, the same looks at its screen, no word cut below it.
-one video is made in full, by a tap on a film's round button: iFlipbook.mp4 with pictures and sound; where the drawing page's GIF is made it says iFlipbook too.
+one video is made in full, by a tap on a film's round button: iFlipbook.mp4 with pictures and sound, and one more in a browser whose best encoder says yes and
+gives nothing back (the iPhone simulator's Safari, 2026-12-24); where the drawing page's GIF is made it says iFlipbook too.
 site: every link and file on every page exists, one store link form, title, description and address on each page; no saved file says iflipbook.com."""
 import glob, html, importlib.util, json, os, re, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -83,12 +84,19 @@ def films(c, lang, size):
     t.close(); return out
 
 
-def made(c):
+# A browser that says it has every encoder; the ones DEAD names take pictures and give nothing back.
+DEAD = r'''{const V=window.VideoEncoder,DEAD=/^avc1\.64/;window.VideoEncoder=class{constructor(o){this.o=o;this.q=0;this.state='unconfigured'}configure(c){this.state='configured';if(DEAD.test(c.codec)){this.dead=1;return}this.v=new V(this.o);this.v.configure(c)}
+encode(f,x){if(this.dead)this.q++;else this.v.encode(f,x)}get encodeQueueSize(){return this.dead?this.q:this.v.encodeQueueSize}flush(){return this.dead?new Promise(()=>{}):this.v.flush()}close(){this.state='closed';this.v?.close()}static isConfigSupported(c){return V.isConfigSupported(c)}}}'''
+
+
+def made(c, dead=False):
     """One video from a tap on the round button, as a visitor of a computer gets it; and the words on the drawing page's GIF."""
-    t = c.tab(1024, 768); t.go('/movies/night-owl/', .5)
+    t = c.tab(1024, 768)
+    if dead: t.call('Page.addScriptToEvaluateOnNewDocument', source=DEAD)
+    t.go('/movies/night-owl/', .5)
     name, size, kind, n, told = t.js("""(async()=>{let got;const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){this.download?got=[this.download,this.href]:click.call(this)};const r=reels[0];r.line.el.focus();document.execCommand('insertText',false,'One video, please.');r.dot.click();
       for(let i=0;i<600&&!got;i++)await new Promise(q=>setTimeout(q,100));HTMLAnchorElement.prototype.click=click;if(!got)return[null,0,'',0,[]];const b=await(await fetch(got[1])).arrayBuffer(),s=new TextDecoder('latin1').decode(b);await new Promise(q=>setTimeout(q,300));return[got[0],b.byteLength,s.slice(4,8),(s.match(/mp4a|avc1/g)||[]).length,__told.map(e=>e.name||e.event||JSON.stringify(e))]})()""")
-    out = [] if name == 'iFlipbook.mp4' and size > 2e5 and kind == 'ftyp' and n >= 2 else [f'the video of a tap: {name}, {size} bytes, {kind}, {n} tracks']
+    out = [] if name == 'iFlipbook.mp4' and size > 2e5 and kind == 'ftyp' and n >= 2 else [f'the video of a tap{" with a dead encoder" if dead else ""}: {name}, {size} bytes, {kind}, {n} tracks']
     t.close(); return out
 
 
@@ -116,6 +124,6 @@ def files():
 if __name__ == '__main__':
     os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); langs = sys.argv[1:] or list(P.LANGS); t0 = time.time(); bad, n = files()
     with Chrome() as c, ThreadPoolExecutor(int(os.environ.get('TABS', 5))) as pool:
-        jobs = [pool.submit(made, c)] + [pool.submit(f, c, *a) for l in langs for f, a in [(words, (l,))] + [(home, (l, *s)) for s in SIZES] + [(films, (l, s)) for s in (SIZES[0], SIZES[2])]]
+        jobs = [pool.submit(made, c), pool.submit(made, c, True)] + [pool.submit(f, c, *a) for l in langs for f, a in [(words, (l,))] + [(home, (l, *s)) for s in SIZES] + [(films, (l, s)) for s in (SIZES[0], SIZES[2])]]
         for j in jobs: bad += j.result()
-    print('\n'.join(bad)); print(f'{"FAIL " + str(len(bad)) if bad else "PASS"}: home in {len(langs)} languages at {len(SIZES)} sizes, {len(P.PAGE)} film pages at 2, 24 sentences a language on screen and in the video, 1 video made, {n} files, {time.time() - t0:.0f} s'); sys.exit(bool(bad))
+    print('\n'.join(bad)); print(f'{"FAIL " + str(len(bad)) if bad else "PASS"}: home in {len(langs)} languages at {len(SIZES)} sizes, {len(P.PAGE)} film pages at 2, 24 sentences a language on screen and in the video, 2 videos made, {n} files, {time.time() - t0:.0f} s'); sys.exit(bool(bad))

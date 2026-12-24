@@ -73,26 +73,37 @@ function adts(b) {
   return { list, rate: [96000, 88200, 64000, 48000, 44100, 32000, 24000][at], channels: ch, asc: [kind << 3 | at >> 1, (at & 1) << 7 | ch << 3] };
 }
 
-const videoSetting = (() => { let known; return () => known ||= (async () => {
-  if (!window.VideoEncoder || !window.VideoFrame) return null;
-  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const c = { codec, width: SHEET.W, height: SHEET.H, bitrate: 5e6, framerate: SHEET.FAST, avc: { format: 'avc' } }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch {} }
-  return null; })(); })();
+// The settings of the encoder this browser says it has, the best first. Saying is not doing: an encoder that takes pictures and gives none
+// back (High and Main in the iPhone simulator's Safari, where Baseline works) is passed over by filmToVideo, for as long as the page is open.
+const videoSettings = (() => { let known; return () => known ||= (async () => {
+  const list = []; if (window.VideoEncoder && window.VideoFrame) for (const codec of ['avc1.640028', 'avc1.42e028', 'avc1.4d0028']) { const c = { codec, width: SHEET.W, height: SHEET.H, bitrate: 5e6, framerate: SHEET.FAST, avc: { format: 'avc' } }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) list.push(c); } catch {} }
+  return list; })(); })();
 
-// step(page, how much is done 0..1) is called for every page; stopped() true ends it early. Answers a Blob, or null where the browser has no encoder.
+// All pictures of a film through one encoder: { list, avcC, matrix }, 'stopped', or null where this encoder fails or gives nothing back.
+async function encodeFilm(setting, F, text, set, step, stopped) {
+  const cv = document.createElement('canvas'); cv.width = SHEET.W; cv.height = SHEET.H; const x = cv.getContext('2d', { alpha: false }), order = sheetOrder(F), list = [], pause = ms => new Promise(r => setTimeout(r, ms)); let avcC, matrix = 1, bad, waited = 0;
+  const late = ms => { waited += Math.min(60, ms); if (waited > (list.length ? 8000 : 2500)) bad = new Error('nothing comes back'); };   // a page in the background sleeps: only short waits count
+  const enc = new VideoEncoder({ error: e => { bad = e; }, output: (c, m) => { waited = 0; const b = new Uint8Array(c.byteLength); c.copyTo(b); list.push({ b, key: c.type === 'key' }); const d = m?.decoderConfig; if (d?.description) { avcC = new Uint8Array(d.description.buffer ? d.description.buffer.slice(d.description.byteOffset, d.description.byteOffset + d.description.byteLength) : d.description); if (/170|470/.test(d.colorSpace?.matrix || '')) matrix = 6; } } });
+  let was = -1, frame = null, rest = performance.now(); const end = r => { frame?.close(); if (enc.state !== 'closed') enc.close(); return r; };
+  try {
+    enc.configure(setting);
+    for (let i = 0; i < order.length && !bad; i++) {
+      const t = Math.round(i * 1e6 / SHEET.FAST), p = order[i];
+      if (p !== was) { drawSheet(x, F, p, text, set); frame?.close(); frame = new VideoFrame(cv, { timestamp: t }); was = p; step(p, i / order.length); if (stopped()) return end('stopped'); }
+      const one = new VideoFrame(frame, { timestamp: t }); enc.encode(one, { keyFrame: i % 48 === 0 }); one.close();
+      if (performance.now() - rest > 12 || enc.encodeQueueSize > 10) { await pause(); while (enc.encodeQueueSize > 10 && !bad) { const a = performance.now(); await pause(); late(performance.now() - a); if (stopped()) return end('stopped'); } rest = performance.now(); }
+    }
+    let done = false; if (!bad) enc.flush().then(() => { done = true; }, e => { bad = e; }); while (!done && !bad) { await pause(20); late(20); }
+  } catch (e) { bad = e; }
+  return end(bad || !avcC ? null : { list, avcC, matrix });
+}
+
+// step(page, how much is done 0..1) is called for every page; stopped() true ends it early. Answers a Blob, or null: stopped, or no encoder of this browser works.
 async function filmToVideo(F, text, sound, { step = () => {}, stopped = () => false } = {}) {
-  const setting = await videoSetting(); if (!setting) return null;
+  const settings = await videoSettings(); if (!settings.length) return null;
   const css = getComputedStyle(document.documentElement);
   await Promise.all([F.page ? lettersReady(text) : lettersReady(say('moo', 'Moo.') + say('MOO', 'MOO!') + '321.'), document.fonts.load(`${css.getPropertyValue('--hw')} 100px ${css.getPropertyValue('--head')}`, text), document.fonts.load('600 46px Inter'), document.fonts.load('400 34px Inter')]).catch(() => {});
-  const audio = fetch(sound).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && adts(new Uint8Array(b))).catch(() => null);
-  const cv = document.createElement('canvas'); cv.width = SHEET.W; cv.height = SHEET.H; const x = cv.getContext('2d', { alpha: false }), set = F.page ? null : setSentence(text), order = sheetOrder(F), list = []; let avcC, matrix = 1, bad;
-  const enc = new VideoEncoder({ error: e => { bad = e; }, output: (c, m) => { const b = new Uint8Array(c.byteLength); c.copyTo(b); list.push({ b, key: c.type === 'key' }); const d = m?.decoderConfig; if (d?.description) { avcC = new Uint8Array(d.description.buffer ? d.description.buffer.slice(d.description.byteOffset, d.description.byteOffset + d.description.byteLength) : d.description); if (/170|470/.test(d.colorSpace?.matrix || '')) matrix = 6; } } });
-  enc.configure(setting); let was = -1, frame = null, rest = performance.now();
-  for (let i = 0; i < order.length && !bad; i++) {
-    const t = Math.round(i * 1e6 / SHEET.FAST), p = order[i];
-    if (p !== was) { drawSheet(x, F, p, text, set); frame?.close(); frame = new VideoFrame(cv, { timestamp: t }); was = p; step(p, i / order.length); if (stopped()) { frame.close(); enc.close(); return null; } }
-    const one = new VideoFrame(frame, { timestamp: t }); enc.encode(one, { keyFrame: i % 48 === 0 }); one.close();
-    if (performance.now() - rest > 12 || enc.encodeQueueSize > 10) { do await new Promise(r => setTimeout(r)); while (enc.encodeQueueSize > 10 && !bad); rest = performance.now(); }
-  }
-  frame?.close(); if (!bad) await enc.flush(); if (enc.state !== 'closed') enc.close(); if (bad) throw bad; step(0, 1);
-  return mp4({ list, avcC, matrix }, await audio);
+  const audio = fetch(sound).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && adts(new Uint8Array(b))).catch(() => null), set = F.page ? null : setSentence(text);
+  while (settings.length) { const setting = settings[0], r = await encodeFilm(setting, F, text, set, step, stopped); if (r === 'stopped') return null; if (r) { step(0, 1); return mp4(r, await audio); } if (settings[0] === setting) settings.shift(); }
+  return null;
 }

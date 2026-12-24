@@ -80,13 +80,13 @@
     // The video of what stands on the screen now; made once, kept until the sentence changes.
     make() {
       if (this.job) return this.job.done; let off = false; const slug = this.el.dataset.slug, job = this.job = { p: 0, stop: () => { off = true; } };
-      return job.done = filmToVideo(this.film, this.line.text, `/movies/${slug}/${slug}.aac`, { stopped: () => off, step: (p, a) => { job.p = a; job.page = p; if (this.asked === job) { this.page = a < 1 ? p : null; this.dot.style.setProperty('--p', Math.round(a * 100) + '%'); } } }).then(b => b && (job.file = new File([b], 'iFlipbook.mp4', { type: 'video/mp4' })));
+      return job.done = filmToVideo(this.film, this.line.text, `/movies/${slug}/${slug}.aac`, { stopped: () => off, step: (p, a) => { job.p = a; job.page = p; if (this.asked === job) { this.page = a < 1 ? p : null; this.dot.style.setProperty('--p', Math.round(a * 100) + '%'); } } }).then(b => { if (b) job.file = new File([b], 'iFlipbook.mp4', { type: 'video/mp4' }); else able(); });
     }
     async post() {
       const dot = this.dot, line = this.line; if (this.asked) return; line.el.blur(); if (line.typing) { line.typing = null; veil.clear(); line.rest(); } show = false; dot.classList.remove('ready', 'done');
       const made = this.make(), job = this.asked = this.job, own = line.mine ? 1 : 0;
       try {
-        if (!job.file) { dot.style.setProperty('--p', Math.round(job.p * 100) + '%'); dot.classList.add('making'); await made; tell('movie_video', this.name, { own }); }
+        if (!job.file) { dot.style.setProperty('--p', Math.round(job.p * 100) + '%'); dot.classList.add('making'); await made; if (job.file) tell('movie_video', this.name, { own }); }
         dot.classList.remove('making'); this.page = null; const file = job.file; if (!file) return;
         if (phone && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); tell('movie_shared', this.name, { own }); } catch (e) { if (e.name === 'NotAllowedError') dot.classList.add('ready'); } }   // the tap was too long ago: one more
         else { await save(file); tell('movie_saved', this.name, { own }); dot.classList.add('done'); setTimeout(() => dot.classList.remove('done'), 2400); }
@@ -102,6 +102,6 @@
   const loop = now => { for (const r of reels) r.tick(now); requestAnimationFrame(loop); };
   lettersReady(say('moo', 'Moo.') + say('MOO', 'MOO!') + '321.').finally(() => requestAnimationFrame(loop)); document.fonts.ready.then(() => reels.forEach(r => { r.low = 0; r.fit(); r.line?.rest(); }));
   const snd = $('#snd'); snd.onclick = () => { const on = snd.getAttribute('aria-pressed') !== 'true'; if (on) { Sound.start(); Sound.play('pop', .8); tell('movie_sound', (reels.find(r => r.on) || reels[0]).name, {}, true); } else Sound.on = false; snd.setAttribute('aria-pressed', on); };
-  videoSetting().then(can => can || document.documentElement.classList.add('nodot'));   // a browser that cannot make a video shows no button for it
+  const able = () => videoSettings().then(l => l.length || document.documentElement.classList.add('nodot')); able();   // a browser that cannot make a video shows no button for it
   window.reels = reels;
 }

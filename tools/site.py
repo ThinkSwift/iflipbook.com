@@ -9,7 +9,7 @@ The App Store is the only way out of the site; its links carry Apple's provider 
 """
 import html, json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
-ORIGIN, CSS_V = 'https://iflipbook.com', '2'
+ORIGIN, CSS_V = 'https://iflipbook.com', '3'
 PUBLISHED = '2026-12-23'   # the day the films went up: set it when the site goes live
 esc = lambda s: html.escape(s, quote=True)
 store_url = lambda ct: f'https://apps.apple.com/app/apple-store/id6759637879?pt=127703987&amp;ct={ct}&amp;mt=8'
