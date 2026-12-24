@@ -9,7 +9,7 @@ The App Store is the only way out of the site; its links carry Apple's provider 
 """
 import html, json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
-ORIGIN, CSS_V = 'https://iflipbook.com', '1'
+ORIGIN, CSS_V = 'https://iflipbook.com', '2'
 PUBLISHED = '2026-12-23'   # the day the films went up: set it when the site goes live
 esc = lambda s: html.escape(s, quote=True)
 store_url = lambda ct: f'https://apps.apple.com/app/apple-store/id6759637879?pt=127703987&amp;ct={ct}&amp;mt=8'
@@ -38,6 +38,9 @@ NOTES = [('snail', 'snail-mail', 'nSnail', 'aSnail', 40), ('owl', 'night-owl', '
          ('ghost', 'ghosted', 'nGhost', 'aGhost', 36), ('cake', 'one-more-candle', 'nCake', 'aCake', 32)]
 SRC = open('movies/films.js').read()
 def film(k): m = re.search(rf"\n  {k}: \{{.*?paper: '(#\w+)', len: (\d+)", SRC, re.S); return m[1], int(m[2])
+# How a film's screen is laid out (movies/site.css: talk = the one in it says the sentence, in a balloon) and which of the words is its sentence.
+SCREEN = {'summer': ('', 'sub'), 'hug': ('left', 'hug'), 'returns': ('dark', 'returns'), 'step': ('left', 'step'),
+          'snail': ('talk left', 'wSnail'), 'ghost': ('talk', 'wGhost'), 'owl': ('talk dark', 'wOwl'), 'cake': ('talk left', 'wCake')}
 for k, *_, n in FILMS + NOTES: assert film(k)[1] == n, f'{k}: films.js has {film(k)[1]} pages, tools/site.py {n}'
 for k, slug, *_ in NOTES: assert re.search(rf"\n  {k}: \{{ page: '{slug}',", SRC), f'{k}: films.js names another page than /movies/{slug}/'
 PAGE = {name: slug for _, slug, name, *_ in FILMS + NOTES}
@@ -53,7 +56,7 @@ def fonts(lang):
 
 def style(lang):
     _, (hf, hw), (bf, _), k1, k2, lh, *w2 = LANGS[lang]
-    return {'--head': f'"{hf}"', '--hw': hw, '--talk': f'"{bf}"', '--k1': k1, '--k2': k2, '--w2': f'{(w2 or [5])[0]}vw', '--lh': lh}
+    return {'--head': f'"{hf}"', '--hw': hw, '--talk': f'"{bf}"', '--tw': LANGS[lang][2][1], '--k1': k1, '--k2': k2, '--w2': f'{(w2 or [5])[0]}vw', '--lh': lh}
 
 
 def words(lang):
@@ -101,20 +104,27 @@ BEACON = '''<script type="module" src="/js/track.js"></script>
 </body>
 </html>
 '''
-FILM_JS = ''.join(f'<script src="/movies/{f}.js?v={CSS_V}"></script>' for f in ('puppets', 'engine', 'films', 'gif', 'page')) + '\n'
+scripts = ''.join(f'<script src="/movies/{f}.js?v={CSS_V}"></script>' for f in ('puppets', 'engine', 'films', 'video', 'page')) + '\n'
 store = lambda ct, at, label='iFlipbook on the App Store', w='': f'<a class="store" href="{store_url(ct)}" data-at="{at}"{w} aria-label="{esc(label)}">iFlipbook</a>'
 def footer(w=WORDS['en'], t=lambda k: ''):
     return f'<footer><span><bdi dir="ltr">© 2026 Swiftian Inc.</bdi></span><a href="/support/"{t("support")}>{esc(w["support"])}</a><a href="/privacy/"{t("privacy")}>{esc(w["privacy"])}</a></footer>\n'
 
 
-def dialog(w, t=lambda k: '', a=lambda k: ''):
-    return (f'<dialog id="dlg" tabindex="-1" autofocus><img id="gif" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="{esc(w["ready"])}"{a("ready")}><div><p{t("ready")}>{esc(w["ready"])}</p><div class="row"><button id="share" type="button" hidden{t("share")}>{esc(w["share"])}</button>'
-            f'<a id="save" download="iflipbook.gif" href="#"{t("save")}>{esc(w["save"])}</a><button class="x" id="close" type="button"{t("close")}>{esc(w["close"])}</button></div></div></dialog>\n')
+def line(w, key, t, a):
+    """The sentence of a film: whoever is here writes over it, and the round button after it makes a video of the screen (movies/page.js, movies/video.js)."""
+    return (f'<span class="line"{t(key)}>{esc(w[key])}</span><button class="dot" type="button" aria-label="{esc(w["share"])}"{a("share")}><svg viewBox="0 0 24 24" aria-hidden="true">'
+            '<path class="up" d="M12 14.4V3.6M7.9 7.6 12 3.5l4.1 4.1M8.2 10.4H5.7v9.9h12.6v-9.9h-2.5"/><path class="ok" d="m5.2 12.6 4.6 4.6 9-9.8"/></svg></button>')
 
 
-def form(w, line, t=lambda k: '', a=lambda k: ''):
-    return (f'<form class="words" id="words"><input id="line" maxlength="60" autocomplete="off" value="{esc(line)}" aria-label="{esc(w["words"])}"{a("words")} enterkeyhint="done">'
-            f'<button class="go" id="go"{t("send")}>{esc(w["send"])}</button></form>')
+def reel(w, k, story, name, inside, a, cls=''):
+    """One film on one screen; name: what stands in its corner beside the number of the page."""
+    slug = {q: s for q, s, *_ in FILMS + NOTES}; data = f'data-{"note" if k in {q for q, *_ in NOTES} else "film"}="{k}"' + (f' data-slug="{slug[k]}"' if k in slug else '')
+    return (f'<section class="{" ".join(["reel", *cls.split()])}" {data} style="--bg:{film(k)[0]}"><canvas role="img" aria-label="{esc(w[story])}"{a(story)}></canvas>\n<div class="say">{inside}</div><div class="cap">{name}<i></i></div></section>\n')
+
+
+def sound(w, a):
+    return (f'<button class="snd" id="snd" type="button" aria-pressed="false" aria-label="{esc(w["sound"])}"{a("sound")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.4v5.4h3.7l5 4.2V5.1l-5 4.3z"/>'
+            '<path class="wv" d="M15.6 9.2c1.2 1.6 1.2 4 0 5.7M18.4 6.6c2.7 3 2.6 7.8 0 10.8"/><path class="no" d="M16 9.6l5 5M21 9.6l-5 5"/></svg></button>\n')
 
 
 SWAP = '''<script src="/movies/words.js?v=%s"></script>
@@ -142,38 +152,27 @@ def home(lang):
     w, path = WORDS[lang], place(lang); swap = lang == 'en'
     t = (lambda k: f' data-w="{k}"') if swap else (lambda k: ''); a = (lambda k: f' data-wa="{k}"') if swap else (lambda k: '')
     links = ''.join(f'<link rel="alternate" hreflang="{l}" href="{ORIGIN}{place(l)}">\n' for l in LANGS) + f'<link rel="alternate" hreflang="x-default" href="{ORIGIN}/">\n'
-    cap = lambda k: '<div class="cap">' + (f'<a href="/movies/{PAGE[k]}/"{t(k)}>{esc(w[k])}</a>' if k else '') + '<i></i></div>'   # the film's name opens its own page (founder 2026-12-23)
-    def reel(k, story, title, tag='h2', sub='', name='', cls='', extra=''):
-        cls = ' '.join(['reel', *cls.split()]); p = f'<p{t(sub)}>{esc(w[sub])}</p>' if sub else ''; data = 'note' if k == 'snail' else 'film'
-        return (f'<section class="{cls}" data-{data}="{k}" style="--bg:{film(k)[0]}"><canvas role="img" aria-label="{esc(w[story])}"{a(story)}></canvas>\n'
-                f'<div class="say"><{tag}{t(title)}>{esc(w[title])}</{tag}>{p}{extra}</div>{cap(name)}</section>\n')
+    FILM = {k: (name, story) for k, _, name, story, _ in FILMS + NOTES}; title = lambda k: f'<a href="/movies/{PAGE[k]}/"{t(k)}>{esc(w[k])}</a>'   # the film's name opens its own page (founder 2026-12-23)
+    def show(k, inside=None): (name, story), (cls, key) = FILM[k], SCREEN[k]; return reel(w, k, story, title(name), inside or f'<h2>{line(w, key, t, a)}</h2>', a, cls)
     css = ';'.join(f"{k}:{v}" for k, v in style(lang).items())
     return (head('iFlipbook · ' + w['title'], w['desc'], path, lang, [SITE, APP, ORG], color=film('summer')[0], extra=f' class="home" style="{esc(css)}"').replace('<meta name="theme-color"', '<meta name="p:domain_verify" content="e4f471b21502cc7a141765b9565e6476">\n' + links + '<meta name="theme-color"', 1)
-            + '</head>\n<body>\n<!-- made by tools/site.py -->\n' + store('web-if-home', 'top', w['store'], a('store')) + '\n'
-            + f'<button class="snd" id="snd" type="button" aria-pressed="false" aria-label="{esc(w["sound"])}"{a("sound")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.4v5.4h3.7l5 4.2V5.1l-5 4.3z"/><path class="wv" d="M15.6 9.2c1.2 1.6 1.2 4 0 5.7M18.4 6.6c2.7 3 2.6 7.8 0 10.8"/><path class="no" d="M16 9.6l5 5M21 9.6l-5 5"/></svg></button>\n<main>\n'
-            + reel('summer', 'aSummer', 'h1', 'h1', 'sub', 'nSummer') + reel('hug', 'aHug', 'hug', name='nHug', cls='left') + reel('returns', 'aReturns', 'returns', name='nReturns', cls='dark')
-            + reel('step', 'aStep', 'step', name='nStep', cls='left')
-            + reel('snail', 'aSnail', 'say', sub='sayP', name='nSnail', extra='<div class="pick" id="pick"></div>\n' + form(w, w['wSnail'], t, a))
-            + reel('yours', 'aYours', 'yours', sub='yoursP', cls='end', extra=store('web-if-home', 'end', w['store'], a('store')))
-            + '</main>\n' + footer(w, t) + dialog(w, t, a) + f'<script>window.W={js(words(lang))}</script>\n' + (swapped("'iFlipbook · ' + w.title") if swap else '') + FILM_JS + BEACON)
+            + '</head>\n<body>\n<!-- made by tools/site.py -->\n' + store('web-if-home', 'top', w['store'], a('store')) + '\n' + sound(w, a) + '<main>\n'
+            + show('summer', f'<h1{t("h1")}>{esc(w["h1"])}</h1><p class="tag">{line(w, "sub", t, a)}</p>') + ''.join(show(k) for k in ('hug', 'returns', 'snail', 'ghost', 'step', 'owl', 'cake'))
+            + reel(w, 'yours', 'aYours', '', f'<h2{t("yours")}>{esc(w["yours"])}</h2><p{t("yoursP")}>{esc(w["yoursP"])}</p>' + store('web-if-home', 'end', w['store'], a('store')), a, 'end')
+            + '</main>\n' + footer(w, t) + f'<script>window.W={js(words(lang))}</script>\n' + (swapped("'iFlipbook · ' + w.title") if swap else '') + scripts + BEACON)
 
 
-def movie(k, slug, name, story, n, note):
-    # In English for search, in the visitor's language on the screen, as on the home.
-    t, a = (lambda k: f' data-w="{k}"'), (lambda k: f' data-wa="{k}"'); w, paper = WORDS['en'], film(k)[0]; secs = round(n / 8); path, base = f'/movies/{slug}/', f'/movies/{slug}/{slug}'
-    title = f'{w[name]}: a {secs}-second flipbook animation' + (' with your words' if note else '')
-    desc = w[story] + (f' Change the words and send it as a GIF.' if note else f' A micro movie of {secs} seconds, drawn page by page.')
-    url = ORIGIN + base
-    ld = [{'@type': 'ImageObject', 'name': w[name], 'description': w[story], 'contentUrl': url + '.gif', 'url': ORIGIN + path, 'creator': {'@id': ORG['@id']}} if note else
-          {'@type': 'VideoObject', 'name': w[name], 'description': desc, 'thumbnailUrl': [url + '.jpg'], 'uploadDate': PUBLISHED + 'T00:00:00+09:00', 'duration': f'PT{secs}S', 'contentUrl': url + '.mp4', 'url': ORIGIN + path, 'publisher': {'@id': ORG['@id']}}, ORG]
-    if note: show = f'<div class="frame" data-note="{k}"><img src="{base}.gif" width="480" height="480" alt="{esc(w[story])}"{a(story)}><canvas role="img" aria-label="{esc(w[story])}"{a(story)}></canvas></div>'
-    else: show = f'<div class="frame"><video src="{base}.mp4" poster="{base}.jpg" width="1080" height="1080" autoplay muted loop playsinline controls aria-label="{esc(w[story])}"{a(story)}></video></div>'
+def movie(k, slug, name, story, n):
+    """A film's own page: its screen as on the home, then its story and the other films. In English for search, in the visitor's language on the screen."""
+    t, a = (lambda k: f' data-w="{k}"'), (lambda k: f' data-wa="{k}"'); w, paper = WORDS['en'], film(k)[0]; secs = round(n / 8); path = f'/movies/{slug}/'; base = path + slug; cls, key = SCREEN[k]
+    title = f'{w[name]}: a {secs}-second flipbook animation with your words'
+    desc = w[story] + ' Write your own words over it and send it as a video.'
+    ld = [{'@type': 'VideoObject', 'name': w[name], 'description': desc, 'thumbnailUrl': [f'{ORIGIN}{base}.jpg'], 'uploadDate': PUBLISHED + 'T00:00:00+09:00', 'duration': f'PT{secs}S', 'contentUrl': f'{ORIGIN}{base}.mp4', 'url': ORIGIN + path, 'publisher': {'@id': ORG['@id']}}, ORG]
     others = ''.join(f'<li><a href="/movies/{s}/"><img src="/movies/{s}/small.webp" width="256" height="256" loading="lazy" alt=""><span{t(m)}>{esc(w[m])}</span></a></li>' for q, s, m, *_ in FILMS + NOTES if q != k)
-    ask = f'<p{t("say")}>{esc(w["sayP"].split(". ", 1)[1])}</p>{form(w, w["w" + k.capitalize()], t, a)}' if note else ''
-    return (head(title, desc, path, ld=ld, image=f'/movies/{slug}/{slug}.jpg', color=paper) + '</head>\n<body' + (' class="night"' if paper == DARK else '') + '>\n<!-- made by tools/site.py -->\n' + store('web-if-movie', slug, w['store'], a('store'))
-            + f'\n<main>\n<section class="one{" dark" if paper == DARK else ""}" style="--bg:{paper}"><div class="show"><div><h1{t(name)}>{esc(w[name])}</h1><p{t(story)}>{esc(w[story])}</p>{ask}<a class="home-link" href="/"{t("h1")}>{esc(w["h1"])}</a></div>{show}</div></section>\n'
-            + f'<section class="more"><h2{t("h1")}>More micro movies</h2><ul>{others}</ul></section>\n</main>\n' + footer(w, t) + (dialog(w, t, a) + f'<script>window.W={js(words("en"))}</script>\n' if note else '')
-            + swapped(f"w.{name} + ' · iFlipbook'") + (FILM_JS if note else '') + BEACON)
+    return (head(title, desc, path, ld=ld, image=base + '.jpg', color=paper) + '</head>\n<body' + (' class="night"' if paper == DARK else '') + '>\n<!-- made by tools/site.py -->\n' + store('web-if-movie', slug, w['store'], a('store')) + '\n' + sound(w, a)
+            + '<main>\n' + reel(w, k, story, f'<h1{t(name)}>{esc(w[name])}</h1>', f'<h2>{line(w, key, t, a)}</h2>', a, cls)
+            + f'<section class="more"><p class="story"{t(story)}>{esc(w[story])}</p><h2><a href="/"{t("h1")}>{esc(w["h1"])}</a></h2><ul>{others}</ul></section>\n</main>\n' + footer(w, t)
+            + f'<script>window.W={js(words("en"))}</script>\n' + swapped(f"w.{name} + ' · iFlipbook'") + scripts + BEACON)
 
 
 def text(name, path, title, desc, index=True):
@@ -193,8 +192,7 @@ def write(path, s):
 if __name__ == '__main__':
     for l in LANGS: write(place(l), home(l))
     write('movies/words.js', "// The home in the visitor's language (tools/site.py)\nwindow.WORDS=" + js({l: {**words(l), 'fonts': fonts(l), 'style': style(l)} for l in LANGS if l != 'en'}) + ';\n')
-    for f in FILMS: write(f'/movies/{f[1]}/', movie(*f, note=False))
-    for f in NOTES: write(f'/movies/{f[1]}/', movie(*f, note=True))
+    for f in FILMS + NOTES: write(f'/movies/{f[1]}/', movie(*f))
     write('/support/', text('support', '/support/', 'Support for iFlipbook', 'Help with iFlipbook: write to us, and answers to common questions about Pro, iCloud and refunds.'))
     write('/privacy/', text('privacy', '/privacy/', 'Privacy Policy of iFlipbook', 'What iFlipbook keeps on your device, what leaves it and when, and how to have it deleted.'))
     write('404.html', text('404', '/404.html', 'Not found · iFlipbook', '', index=False)); write('privacy.html', forward('/privacy/'))

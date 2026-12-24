@@ -53,11 +53,13 @@ function dense(pts, n = 8) {
 // The balloon's typeface (a language without Nunito's letters names its own: LETTERS of the page) and how words are cut into lines:
 // at spaces, and in Japanese, Chinese and Thai between words, never before a closing mark. A word wider than the line is cut anywhere.
 const LETTERS = { family: 'Nunito', weight: 800, ...window.W?.balloon };
+// The balloon's typeface comes in small files, one for a few letters: ask for the ones these words need.
+const lettersReady = words => Promise.all([document.fonts.load(`${LETTERS.weight} 30px ${LETTERS.family}`, words), document.fonts.load('800 30px Nunito', words)]).catch(() => {});
 const say = (key, english) => window.W?.[key] ?? english;
 const cuts = new Map();
 function pieces(text) {
   if (cuts.has(text)) return cuts.get(text);
-  const r = []; for (const w of text.trim().split(/\s+/)) {
+  const r = []; for (const w of text.trim().split(/[^\S\u00a0]+/)) {   // a no-break space holds its two words together
     const own = /[\u0e00-\u0e7f]/.test(w) ? 'th' : /[\u3040-\u30ff]/.test(w) ? 'ja' : /[\u3400-\u9fff]/.test(w) ? 'zh' : '', parts = [];
     if (own && window.Intl?.Segmenter) for (const { segment: s } of new Intl.Segmenter(own, { granularity: 'word' }).segment(w)) { const last = parts.length - 1; if (last >= 0 && (/^[\p{Pe}\p{Pf}\p{Po}\p{M}ー〜～…ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/u.test(s) || /[\p{Ps}\p{Pi}]$/u.test(parts[last]))) parts[last] += s; else parts.push(s); }
     else parts.push(...(own ? [...w] : [w]));
@@ -106,24 +108,28 @@ class Page {
     c.globalAlpha = 1; return f;
   }
   // The app's speech balloon: rounded, a tail toward the one who speaks, the words set in it. It never grows past the top of a
-  // 512 page: long words are set smaller. pop makes it grow out of nothing.
-  bubble(text, x, y, { to = [256, 300], k = 1, pop = 1, max = 230 } = {}) {
+  // 512 page: long words are set smaller. pop makes it grow out of nothing; up: y is its lower edge and it grows upwards.
+  bubble(text, x, y, { to = [256, 300], k = 1, pop = 1, max = 230, top = 4, up } = {}) {
     if (!text || pop <= 0) return;
-    const c = this.c, K = k * pop, face = z => `${LETTERS.weight} ${z}px ${LETTERS.family}, Nunito, ui-rounded, sans-serif`, tall = 2 * (y - 4);
+    const c = this.c, K = k * pop, face = z => `${LETTERS.weight} ${z}px ${LETTERS.family}, Nunito, ui-rounded, sans-serif`, tall = (up ? 1 : 2) * (y - top);
     c.direction = /[\u0590-\u08ff]/.test(text) ? 'rtl' : 'ltr';
     let z = 30 * k, lines; for (; ; z *= .94) { c.font = face(z); lines = setLines(text, max * k, t => c.measureText(t).width); if (z < 12 || lines.length === 1 || (lines.length * z * 1.16 + 22 * k <= tall)) break; }
     const size = z * pop; c.font = face(size);
     const lh = size * 1.16, wd = Math.max(66 * K, ...lines.map(l => c.measureText(l).width)) + 40 * K, ht = Math.max(50 * K, lines.length * lh + 22 * K);
-    const R = Math.min(26 * K, ht / 2), X = x - wd / 2, Y = y - ht / 2, p = [];
+    if (up) y -= ht / 2; this.shell(x, y, wd, ht, to, K);
+    c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; lines.forEach((l, i) => c.fillText(l, x, y + (i - (lines.length - 1) / 2) * lh + size * .04));
+  }
+  // The balloon without words, wd x ht around (x, y); K is how big its corners, line and tail are; aside: the tail leaves it at the left or right.
+  shell(x, y, wd, ht, to, K, aside) {
+    const c = this.c, R = Math.min(26 * K, ht / 2), X = x - wd / 2, Y = y - ht / 2, p = [];
     const corner = (cx, cy, a) => { for (let i = 0; i <= 3; i++) { const q = a + i / 3 * Math.PI / 2; p.push([cx + Math.cos(q) * R, cy + Math.sin(q) * R]); } };
     const side2 = (a, b, c2, d) => { const n = Math.max(1, Math.round(Math.hypot(c2 - a, d - b) / (26 * K))); for (let i = 1; i < n; i++) p.push([lerp(a, c2, i / n), lerp(b, d, i / n)]); };
     corner(X + wd - R, Y + ht - R, 0); side2(X + wd - R, Y + ht, X + R, Y + ht); corner(X + R, Y + ht - R, Math.PI / 2); side2(X, Y + ht - R, X, Y + R);
     corner(X + R, Y + R, Math.PI); side2(X + R, Y, X + wd - R, Y); corner(X + wd - R, Y + R, -Math.PI / 2); side2(X + wd, Y + R, X + wd, Y + ht - R);
     const body = curve(this.shake(p, 701, 1.4), 1, 1), dx = to[0] - x, dy = to[1] - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-    const side = Math.abs(uy) * wd >= Math.abs(ux) * ht, bx = side ? Math.min(Math.max(x + ux * wd * .3, X + R + 10 * K), X + wd - R - 10 * K) : ux > 0 ? X + wd - 3 : X + 3, by = side ? (uy > 0 ? Y + ht - 3 : Y + 3) : Math.min(Math.max(y + uy * ht * .25, Y + R), Y + ht - R);
+    const side = !aside && Math.abs(uy) * wd >= Math.abs(ux) * ht, bx = side ? Math.min(Math.max(x + ux * wd * .3, X + R + 10 * K), X + wd - R - 10 * K) : ux > 0 ? X + wd - 3 : X + 3, by = side ? (uy > 0 ? Y + ht - 3 : Y + 3) : Math.min(Math.max(y + uy * ht * .25, Y + R), Y + ht - R);
     const v = side ? [11 * K, 0] : [0, 11 * K], tail = curve(this.shake([[bx - v[0], by - v[1]], [bx + ux * 32 * K, by + uy * 32 * K], [bx + v[0], by + v[1]]], 702, 1), 0, 1);
     c.strokeStyle = INK; c.lineWidth = 11 * K; c.stroke(body); c.stroke(tail); c.fillStyle = WHITE; c.fill(body); c.fill(tail);
-    c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; lines.forEach((l, i) => c.fillText(l, x, y + (i - (lines.length - 1) / 2) * lh + size * .04));
   }
 }
 

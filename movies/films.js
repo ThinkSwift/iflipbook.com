@@ -1,8 +1,8 @@
 // The films. draw(S, p): page p of the film on the page S; S.L, S.R, S.T, S.B are the edges of the paper.
-// cues: [page, sound, loudness, speed].
+// cues: [page, sound, loudness, speed]. foot: how far down the page its ground is, for the tall sheet (video.js); top: how high the one who speaks is.
 const FILMS = {
   summer: {
-    paper: '#c7e8ff', len: 82, still: 26, cues: [[6, 'slideUp', .35], [22, 'ding', .5], [26, 'sparkle', .6], [31, 'slideDown', .4], [43, 'bubbles', .7], [54, 'boing', .7], [68, 'sparkle', .6]],
+    paper: '#c7e8ff', len: 82, still: 26, foot: 424, cues: [[6, 'slideUp', .35], [22, 'ding', .5], [26, 'sparkle', .6], [31, 'slideDown', .4], [43, 'bubbles', .7], [54, 'boing', .7], [68, 'sparkle', .6]],
     draw(S, p) {
       const k = (a, b) => clamp((p - a) / (b - a)), G = x => 424 + 12 * Math.sin(x / 190 + .5), X = 344;
       const up = out(k(6, 15)), sun = p < 36 ? 'rest' : p < 66 ? ['SE', .5 * k(36, 39)] : [['SE', .5], ['SE', 1], k(66, 69)];
@@ -23,7 +23,7 @@ const FILMS = {
     },
   },
   hug: {
-    paper: '#ffec9e', len: 54, still: 24, cues: [[4, 'tick', .5], [9, 'tick', .5], [17, 'squeak', .5], [20, 'sparkle', .5], [28, 'boing', .5], [31, 'pop', 1.3], [37, 'thud', .5], [45, 'squeak', .3, .6]],
+    paper: '#ffec9e', len: 54, still: 24, foot: 420, cues: [[4, 'tick', .5], [9, 'tick', .5], [17, 'squeak', .5], [20, 'sparkle', .5], [28, 'boing', .5], [31, 'pop', 1.3], [37, 'thud', .5], [45, 'squeak', .3, .6]],
     draw(S, p) {
       const k = (a, b) => clamp((p - a) / (b - a)), G = x => 420 + 9 * Math.sin(x / 160 + 2);
       S.ground(G, '#f5a35e', { seed: 11 });
@@ -41,7 +41,7 @@ const FILMS = {
     },
   },
   returns: {
-    paper: '#6b73a8', len: 92, still: 24, cues: [[7, 'whoosh', .6], [17, 'zap', .5], [19, 'slideUp', .5], [31, 'whoosh', .8], [40, 'horn', .35, .52], [45, 'horn', .5, .52], [50, 'horn', .9, .5], [57, 'whoosh', .8, 1.2], [62, 'zap', .5], [64, 'slideDown', .5, 1.2], [69, 'thud', 1], [71, 'whoosh', 1, 1.4], [84, 'horn', .3, .55]],
+    paper: '#6b73a8', len: 92, still: 24, foot: 414, cues: [[7, 'whoosh', .6], [17, 'zap', .5], [19, 'slideUp', .5], [31, 'whoosh', .8], [40, 'horn', .35, .52], [45, 'horn', .5, .52], [50, 'horn', .9, .5], [57, 'whoosh', .8, 1.2], [62, 'zap', .5], [64, 'slideDown', .5, 1.2], [69, 'thud', 1], [71, 'whoosh', 1, 1.4], [84, 'horn', .3, .55]],
     draw(S, p) {
       const k = (a, b) => clamp((p - a) / (b - a)), G = x => 414 + 16 * Math.sin(x / 210 + 3.4), C = 262;
       for (let i = 0; i < 60; i++) { const x = lerp(S.L, S.R, (hash(9, i, 0, 0) + 1) / 2), y = lerp(S.T, 340, (hash(9, i, 1, 0) + 1) / 2), r = 2 + 1.6 * (hash(9, i, 2, 0) + 1) + (hash(p >> 1, i, 3, 0) > .8 ? 1.6 : 0), W = S.words; if (W && x > W[0] - 16 && x < W[2] + 16 && y > W[1] - 16 && y < W[3] + 16) continue; S.c.fillStyle = '#ffe98a'; S.c.beginPath(); S.c.arc(x, y, r, 0, 7); S.c.fill(); }
@@ -61,7 +61,7 @@ const FILMS = {
     },
   },
   step: {
-    paper: '#ffd9e6', len: 80, still: 32, cues: [[4, 'tick', .7], [11, 'tick', .7], [18, 'tick', .7], [25, 'whoosh', 1, .7], [26, 'thud', 1], [29, 'whoosh', .7, .8], [58, 'ding', .35, 1.5], [63, 'ding', .35, 1.5], [70, 'squeak', .3, .55]],
+    paper: '#ffd9e6', len: 80, still: 32, foot: 418, cues: [[4, 'tick', .7], [11, 'tick', .7], [18, 'tick', .7], [25, 'whoosh', 1, .7], [26, 'thud', 1], [29, 'whoosh', .7, .8], [58, 'ding', .35, 1.5], [63, 'ding', .35, 1.5], [70, 'squeak', .3, .55]],
     draw(S, p) {
       const k = (a, b) => clamp((p - a) / (b - a)), G = x => 418 + 7 * Math.sin(x / 150 + 1), rx = 372, g = G(rx);
       const lift = p < 25 ? 0 : 900 * inn(k(25, 38)) + 8 * (p - 25), tr = p > 20 && p < 32 ? 3.5 * hash(p, 1, 2, 3) : 0;
@@ -94,16 +94,16 @@ const FILMS = {
 
 // Films that say your words: short loops that work as a GIF. words is what the balloon says until someone writes their own.
 const NOTES = {
-  snail: { page: 'snail-mail', name: say('nSnail', 'Snail Mail'), words: say('wSnail', 'Sorry I’m late!'), paper: '#ffec9e', len: 40, still: 24, cues: [[17, 'pop', .6]],
+  snail: { page: 'snail-mail', name: say('nSnail', 'Snail Mail'), words: say('wSnail', 'Sorry I’m late!'), paper: '#ffec9e', len: 40, still: 24, foot: 432, top: 128, cues: [[17, 'pop', .6]],
     draw(S, p, words) { const k = (a, b) => clamp((p - a) / (b - a)), G = x => 432 + 5 * Math.sin(x / 90), x = lerp(-60, 236, out(k(0, 16))) , st = p < 16 ? 1 + .07 * Math.sin(p * 1.6) : 1;
       S.ground(G, '#f5a35e', { seed: 51 }); const f = S.puppet('snail', p < 16 ? 'rest' : ['NE', .5 * k(16, 19)], { x, y: G(x) + 4, s: .86, sx: st, sy: 2 - st }); const e = f([188, 176]); S.puppet('envelope', 'rest', { x: e[0], y: e[1] + 12, s: .46, r: -.12 + .04 * Math.sin(p * 1.6) * (p < 16) });
       const h = f([376, 236]); S.bubble(words, 300, 92, { pop: back(k(17, 20)), k: 1.12, max: 300, to: [h[0], h[1]] }); } },
-  owl: { page: 'night-owl', name: say('nOwl', 'Night Owl'), words: say('wOwl', 'Go to bed.'), paper: '#6b73a8', len: 40, still: 14, cues: [[5, 'pop', .5]],
+  owl: { page: 'night-owl', name: say('nOwl', 'Night Owl'), words: say('wOwl', 'Go to bed.'), paper: '#6b73a8', len: 40, still: 14, foot: 424, top: 146, cues: [[5, 'pop', .5]],
     draw(S, p, words) { const k = (a, b) => clamp((p - a) / (b - a)); S.line([[S.L - 20, 424], [90, 416], [250, 426], [400, 415], [S.R + 20, 424]], { w: 30, c: '#784f38', seed: 91 });
       const nod = k(22, 32) * (1 - k(35, 36)); S.puppet('owl', p < 20 ? (p === 11 || p === 12 ? ['S', .5] : 'rest') : [['S', .3], ['S', 1], nod], { x: 256, y: 420 + 4 * nod, s: .8, r: .07 * nod, sy: 1 - .05 * nod }); S.bubble(words, 256, 78, { pop: back(k(4, 7)), k: 1.12, max: 330, to: [262, 150] }); } },
-  ghost: { page: 'ghosted', name: say('nGhost', 'Ghosted'), words: say('wGhost', 'Miss me?'), paper: '#e3dbff', len: 36, still: 18, cues: [[2, 'slideUp', .4], [9, 'pop', .6]],
+  ghost: { page: 'ghosted', name: say('nGhost', 'Ghosted'), words: say('wGhost', 'Miss me?'), paper: '#e3dbff', len: 36, still: 18, foot: 454, top: 128, cues: [[2, 'slideUp', .4], [9, 'pop', .6]],
     draw(S, p, words) { const k = (a, b) => clamp((p - a) / (b - a)), up = back(k(2, 9)) * (1 - inn(k(31, 35))); S.puppet('ghost', p < 9 ? ['N', .5] : p % 12 < 6 ? ['SW', .5] : ['SE', .5], { x: 256 + 8 * Math.sin(p / 2.5), y: lerp(930, 470, up), s: .84, r: .05 * Math.sin(p / 2.5) }); S.bubble(words, 256, 74, { pop: back(k(9, 12)) * (1 - k(30, 32)), k: 1.12, max: 330, to: [256, 170] }); } },
-  cake: { page: 'one-more-candle', name: say('nCake', 'One More Candle'), words: say('wCake', 'Happy birthday!'), paper: '#ffd9e6', len: 32, still: 16, cues: [[5, 'pop', .5], [8, 'sparkle', .5]],
+  cake: { page: 'one-more-candle', name: say('nCake', 'One More Candle'), words: say('wCake', 'Happy birthday!'), paper: '#ffd9e6', len: 32, still: 16, foot: 454, top: 176, cues: [[5, 'pop', .5], [8, 'sparkle', .5]],
     draw(S, p, words) { const k = (a, b) => clamp((p - a) / (b - a)), h = Math.abs(Math.sin(p / 2.55)); for (let i = 0; i < 26; i++) { const y = (hash(6, i, 1, 0) + 1) * 280 + p * 17.5, x = lerp(S.L, S.R, (hash(6, i, 0, 0) + 1) / 2) + 8 * Math.sin(p / 2 + i); const yy = S.T - 20 + (y % (S.B - S.T + 40)); S.line([[x - 6, yy], [x + 6, yy + 6 * Math.sin(p + i)]], { s: 0, w: 9, c: ['#59a8f0', '#f7d654', '#e85c5c', '#a3d166'][i % 4], seed: 200 + i }); }
       S.puppet('cake', p % 8 < 4 ? 'rest' : ['N', .3], { x: 256, y: 470 - 8 * h, s: .92, sy: 1 - .05 * (1 - h), sx: 1 + .04 * (1 - h) }); S.bubble(words, 256, 72, { pop: back(k(4, 7)), k: 1.12, max: 330, to: [256, 190] }); } },
 };

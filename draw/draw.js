@@ -346,7 +346,7 @@ function makeGIF(frames) {
     x.font = "600 14px Inter, system-ui, sans-serif";
     x.textAlign = "right";
     x.fillStyle = "rgba(27,27,31,.34)";
-    x.fillText("iflipbook.com", GIF_SIZE - 14, GIF_SIZE - 14);
+    x.fillText("iFlipbook", GIF_SIZE - 14, GIF_SIZE - 14);
     return quantizeTwoTone(x.getImageData(0, 0, GIF_SIZE, GIF_SIZE).data, PAPER_RGB, INK_RGB, 16);
   });
   return encodeGIF({ width: GIF_SIZE, height: GIF_SIZE, frames: out, palette: twoTonePalette(PAPER_RGB, INK_RGB, 16), delay: Math.round(100 / FPS) });
@@ -365,7 +365,7 @@ function download(blob, name) {
 async function saveGIF() {
   stopPlay();
   const bytes = makeGIF(S.frames);
-  const name = "flipbook.gif";
+  const name = "iFlipbook.gif";
   const file = new File([bytes], name, { type: "image/gif" });
   let via = "download";
   const coarse = matchMedia("(pointer: coarse)").matches;
