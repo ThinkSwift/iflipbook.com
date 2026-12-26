@@ -5,11 +5,11 @@
 
 Words of the home: tools/words.json. Text of Support, Privacy and 404: tools/text/. Look: movies/site.css. The films: movies/films.js.
 Pictures and videos of the films' pages: tools/film export (run it after a film changes, then this file).
-The App Store is the only way out of the site; its links carry Apple's provider token, and ct says home or film page.
+The ways out of the site: the App Store and CoordiGo's banner above the footer. The store links carry Apple's provider token, and ct says home or film page.
 """
 import html, json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
-ORIGIN, CSS_V = 'https://iflipbook.com', '3'
+ORIGIN, CSS_V = 'https://iflipbook.com', '4'
 PUBLISHED = '2026-12-23'   # the day the films went up: set it when the site goes live
 esc = lambda s: html.escape(s, quote=True)
 store_url = lambda ct: f'https://apps.apple.com/app/apple-store/id6759637879?pt=127703987&amp;ct={ct}&amp;mt=8'
@@ -106,8 +106,14 @@ BEACON = '''<script type="module" src="/js/track.js"></script>
 '''
 scripts = ''.join(f'<script src="/movies/{f}.js?v={CSS_V}"></script>' for f in ('puppets', 'engine', 'films', 'video', 'page')) + '\n'
 store = lambda ct, at, label='iFlipbook on the App Store', w='': f'<a class="store" href="{store_url(ct)}" data-at="{at}"{w} aria-label="{esc(label)}">iFlipbook</a>'
-def footer(w=WORDS['en'], t=lambda k: ''):
-    return f'<footer><span><bdi dir="ltr">© 2026 Swiftian Inc.</bdi></span><a href="/support/"{t("support")}>{esc(w["support"])}</a><a href="/privacy/"{t("privacy")}>{esc(w["privacy"])}</a></footer>\n'
+def partner(w, t):
+    """The way to the one other site: CoordiGo, whose own banner leads here (founder 2026-12-26, RDM-web-two-pairs-and-ga-home). Its picture is the first one of coordigo.com."""
+    return f'<a class="partner" href="https://coordigo.com/"><span><b>CoordiGo</b><span{t("coDraw")}>{esc(w["coDraw"])}</span><br><span{t("coStitch")}>{esc(w["coStitch"])}</span></span></a>\n'
+
+
+def footer(w=None, t=lambda k: ''):   # a text page has no banner
+    banner, w = partner(w, t) if w else '', w or WORDS['en']
+    return banner + f'<footer><span><bdi dir="ltr">© 2026 Swiftian Inc.</bdi></span><a href="/support/"{t("support")}>{esc(w["support"])}</a><a href="/privacy/"{t("privacy")}>{esc(w["privacy"])}</a></footer>\n'
 
 
 def line(w, key, t, a):
